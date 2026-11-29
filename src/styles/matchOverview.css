@@ -1,0 +1,304 @@
+.match-overview {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+
+.match-overview .panel {
+  border: 1px solid #ffffff19;
+  background: linear-gradient(150deg, #1b1c26, #11121b 68%, #19131c);
+  min-width: 0;
+}
+
+.match-overview h2 { font-size: clamp(1rem, 1.4vw, 1.28rem); margin: 0 0 10px; }
+.match-overview .match-result {
+  background: linear-gradient(102deg, #162c23, #171920 48%, #321e27);
+  overflow: hidden;
+}
+
+.match-result__bar {
+  display: grid;
+  grid-template-columns: 1fr max-content 1fr;
+  align-items: center;
+  gap: clamp(8px, 2vw, 24px);
+  padding: clamp(12px, 2.3vw, 24px);
+}
+
+.match-result__bar[data-winner="radiant"] { box-shadow: inset 0 1px #69c09257; }
+.match-result__bar[data-winner="dire"] { box-shadow: inset 0 1px #e7849457; }
+
+.match-result__side {
+  --team-color: #85e0b3;
+  --team-dim: #224338;
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.2vw, 15px);
+  color: var(--team-color);
+  min-width: 0;
+}
+
+.match-result__side--dire {
+  --team-color: #ff9ca9;
+  --team-dim: #502c39;
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.match-result__crest {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: clamp(25px, 4.2vw, 55px);
+  aspect-ratio: 1;
+  border-radius: 10px;
+  background: linear-gradient(150deg, var(--team-dim), #131720);
+  border: 1px solid color-mix(in srgb, var(--team-color), transparent 55%);
+  box-shadow: 0 0 16px color-mix(in srgb, var(--team-color), transparent 85%);
+  transition: box-shadow .2s ease;
+}
+
+.match-result__side:hover .match-result__crest {
+  box-shadow: 0 0 20px color-mix(in srgb, var(--team-color), transparent 66%);
+}
+.match-result__crest i {
+  width: 55%;
+  height: 55%;
+  background: currentColor;
+  clip-path: polygon(50% 0, 66% 33%, 100% 50%, 66% 66%, 50% 100%, 33% 66%, 0 50%, 33% 33%);
+}
+.match-result__side--dire .match-result__crest i {
+  clip-path: polygon(0 0, 25% 12%, 50% 43%, 75% 12%, 100% 0, 87% 47%, 50% 100%, 13% 47%);
+}
+.match-result__identity { display: grid; justify-items: start; gap: 3px; }
+.match-result__side--dire .match-result__identity { justify-items: end; }
+.match-result__identity > strong { color: #f7f4f7; font-size: clamp(.9rem, 2.4vw, 1.75rem); line-height: 1.15; }
+.match-result__outcome {
+  font-size: clamp(.63rem, 1.1vw, .82rem);
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #ffffff0a;
+  color: #cfc3cd;
+}
+.match-result__outcome[data-won="true"] {
+  background: var(--team-dim);
+  color: var(--team-color);
+  animation: overview-victory .36s ease-out both;
+}
+.match-result__score {
+  display: grid;
+  grid-template-columns: 1fr max-content 1fr;
+  align-items: center;
+  text-align: center;
+  gap: clamp(4px, 1.1vw, 14px);
+  font-variant-numeric: tabular-nums;
+}
+.match-result__score > strong {
+  min-width: clamp(36px, 6.1vw, 87px);
+  padding: 2px 5px;
+  border: 1px solid #ffffff19;
+  border-radius: 9px;
+  background: #080a10aa;
+  font-size: clamp(1.45rem, 4.1vw, 2.7rem);
+  line-height: 1.38;
+}
+.match-result__time { display: grid; gap: 1px; }
+.match-result__time time { color: #f2cb83; font-size: clamp(.95rem, 1.8vw, 1.25rem); font-weight: 750; }
+.match-result__time > span { font-size: .68rem; color: var(--text-secondary); }
+.match-result__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 20px;
+  margin: 0;
+  padding: 8px clamp(12px, 2.3vw, 24px);
+  border-top: 1px solid #ffffff15;
+  background: #090d1550;
+}
+.match-result__meta > div { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 6px; }
+.match-result__meta dt { font-size: .73rem; color: var(--text-secondary); }
+.match-result__meta dd { margin: 0; font-size: .83rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.match-result__notice, .match-result > .parse-notice { margin: 8px 12px; }
+.match-result__notice { font-size: .82rem; color: var(--text-secondary); }
+
+.match-matchup, .match-overview-map, .match-overview-chart, .match-overview-lanes { padding: clamp(10px, 1.5vw, 17px); }
+.match-matchup__teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(8px, 2.5vw, 32px);
+}
+.match-matchup__team { --team-color: #85e0b3; min-width: 0; }
+.match-matchup__team--dire { --team-color: #ff9ca9; }
+.match-matchup__team--unknown { --team-color: #c4bdcc; grid-column: 1 / -1; }
+.match-matchup__team h3 {
+  margin: 0 0 7px;
+  font-size: .82rem;
+  color: var(--team-color);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.match-matchup__team h3::after {
+  content: '';
+  height: 1px;
+  flex: 1;
+  background: linear-gradient(90deg, currentColor, transparent);
+  opacity: .45;
+}
+.match-matchup__team ul {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  gap: 6px;
+}
+.overview-player {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  background: #1a1c26;
+  border: 1px solid #ffffff29;
+  border-top-color: color-mix(in srgb, var(--team-color), transparent 20%);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: transform .16s ease, border-color .18s ease, box-shadow .18s ease;
+}
+.overview-player::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(ellipse at var(--card-x, 50%) var(--card-y, 0%), #ebabb434, transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+.overview-player[aria-pressed="true"] {
+  border-color: #f599aa;
+  box-shadow: 0 0 0 1px #b64e65, 0 6px 18px #661a395a;
+  background-color: #352330;
+}
+.overview-player:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.overview-player__portrait {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1.85;
+  background: linear-gradient(125deg, #1c282c, #27202e);
+  border-radius: 7px 7px 0 0;
+  overflow: hidden;
+}
+.overview-player__portrait .hero-avatar,
+.overview-player__portrait img { width: 100%; height: 100%; display: grid; place-items: center; object-fit: cover; }
+.overview-player__body { display: grid; align-content: start; gap: 3px; width: 100%; padding: 5px 5px 7px; }
+.overview-player__body > strong { font-size: .79rem; line-height: 1.12; min-height: 2.24em; overflow-wrap: anywhere; }
+.overview-player__name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.overview-player__name, .overview-player__lane { font-size: .69rem; color: var(--text-secondary); }
+.overview-player__lane { color: var(--team-color); }
+.overview-player__kda { display: grid; padding-top: 4px; margin-top: 1px; border-top: 1px solid #ffffff14; }
+.overview-player__kda b, .overview-player__metric b { font-size: .79rem; font-variant-numeric: tabular-nums; }
+.overview-player__metric { display: flex; flex-wrap: wrap; gap: 0 3px; justify-content: space-between; align-items: baseline; }
+.overview-player__metric[data-gold="true"] b { color: #f2cb83; }
+.overview-player__metric small, .overview-player__kda small { color: var(--text-secondary); font-size: .65rem; }
+
+.match-overview__signals {
+  display: grid;
+  grid-template-columns: minmax(145px, 1fr) minmax(0, 2.45fr) minmax(140px, .95fr);
+  align-items: start;
+  gap: 12px;
+}
+.match-overview__signals:not(:has(.match-overview-map)) { grid-template-columns: minmax(0, 1fr) minmax(140px, .35fr); }
+.match-overview__signals:not(:has(.match-overview-lanes)) { grid-template-columns: minmax(145px, 1fr) minmax(0, 2.65fr); }
+.match-overview__signals:not(:has(.match-overview-map, .match-overview-lanes)) { grid-template-columns: minmax(0, 1fr); }
+.match-overview-map .buildings__map-frame { max-width: 100%; }
+.match-overview-map .map-marker { width: 13px; height: 13px; }
+.overview-chart__summary, .overview-chart__events ul, .match-overview-lanes ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.overview-chart__summary { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.overview-chart__summary li {
+  flex: 1 1 155px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 6px;
+  font-size: .75rem;
+  padding: 4px 6px;
+  border: 1px solid;
+  border-radius: 6px;
+}
+.overview-chart__summary li strong { margin-left: auto; color: #faf5fe; font-variant-numeric: tabular-nums; }
+.overview-chart__summary time { color: var(--text-secondary); }
+.match-overview-chart .radio-selector > legend { font-size: .73rem; }
+.match-overview-chart .radio-selector__option > span { min-height: 34px; font-size: .76rem; }
+.match-overview-chart .match-timechart--overview svg { height: clamp(175px, 19vw, 240px); }
+.match-timechart__area { opacity: .16; }
+.match-timechart--overview .timeline-values { grid-template-columns: 1fr; }
+.match-timechart--overview .timeline-values__name { white-space: normal; overflow-wrap: anywhere; }
+.match-timechart--overview .match-timechart__readout { font-size: .73rem; }
+.match-timechart--overview .match-timechart__crosshair { opacity: .55; transition: opacity .17s ease; }
+.match-timechart--overview [data-inspecting="true"] .match-timechart__crosshair { opacity: 1; }
+.overview-chart__events { margin-top: 10px; border-top: 1px solid #ffffff18; padding-top: 8px; }
+.overview-chart__events h3 { font-size: .78rem; margin: 0 0 5px; }
+.overview-chart__events ul { display: flex; gap: 4px; flex-wrap: wrap; }
+.overview-chart__events li { color: var(--text-secondary); background: #ffffff08; font-size: .72rem; padding: 3px 6px; border-radius: 5px; }
+.overview-chart__events time { color: #e4be8b; margin-right: 5px; }
+.match-overview-lanes li { padding: 6px 0; border-top: 1px solid #ffffff15; }
+.match-overview-lanes li > strong { font-size: .78rem; }
+.overview-lane { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
+.overview-lane__side { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 4px; background: #436d5438; }
+.overview-lane__side--dire { background: #9f4b6335; }
+.overview-lane .hero-avatar img { display: block; width: 30px; height: 17px; object-fit: cover; border-radius: 2px; }
+
+@media (hover: hover) {
+  .overview-player:hover { transform: translateY(-2px); border-color: #e496ac; }
+  .overview-player:hover::after { opacity: 1; }
+}
+@media (min-width: 950px) and (hover: hover) and (pointer: fine) {
+  .match-overview-chart .match-timechart__plot[data-inspecting="true"] .match-timechart__readout {
+    animation: overview-tooltip .15s ease-out both;
+    width: min(232px, 80%);
+    max-height: none;
+    left: clamp(5px, calc(var(--chart-cursor) + 7px), max(5px, 100% - 238px));
+  }
+  .match-overview-chart .match-timechart__plot[data-inspecting="true"] .match-timechart__readout[data-side="left"] {
+    left: max(5px, calc(var(--chart-cursor) - 238px));
+  }
+}
+@keyframes overview-tooltip { from { opacity: 0; } to { opacity: 1; } }
+@keyframes overview-victory { from { opacity: .6; } to { opacity: 1; } }
+
+@media (max-width: 910px) {
+  .match-matchup__teams { grid-template-columns: minmax(0, 1fr); }
+  .match-overview .match-overview__signals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .match-overview-chart { grid-column: 1 / -1; grid-row: 1; }
+}
+@media (max-width: 550px) {
+  .match-result__bar { grid-template-columns: 1fr 1fr; }
+  .match-result__score { grid-row: 2; grid-column: 1 / -1; justify-self: center; }
+  .match-result__meta { gap: 4px 10px; }
+  .match-matchup__team ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .match-overview .match-overview__signals { grid-template-columns: minmax(0, 1fr); }
+  .overview-player__body > strong { min-height: auto; }
+  .match-overview-map .buildings__map-frame { max-width: 250px; }
+  .match-overview-chart .radio-selector__option > span { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-result__crest, .match-result__outcome[data-won="true"], .overview-player, .overview-player::after,
+  .match-timechart--overview .match-timechart__crosshair,
+  .match-overview-chart .match-timechart__plot[data-inspecting="true"] .match-timechart__readout {
+    animation: none;
+    transition: none;
+  }
+  .overview-player:hover { transform: none; }
+}

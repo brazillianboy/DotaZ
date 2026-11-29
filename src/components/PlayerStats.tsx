@@ -77,7 +77,7 @@ export default function PlayerStats({ player }: PlayerStatsProps) {
             </Link>
           )}
           <p className="match-stats__meta">
-            {teamText(t, player.team)} · {t('match.stats.slot')} {player.player_slot}
+            {teamText(t, player.team)}
             {player.level === null ? '' : ` · ${t('abilities.level', { level: player.level })}`}
           </p>
         </div>

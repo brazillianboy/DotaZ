@@ -313,7 +313,9 @@ export function normalizeMatch(raw: unknown): NormalizedMatch {
     }
   }
 
+  const lobbyType = normalizeCode(raw.lobby_type)
   return {
+    ...(lobbyType !== null && { lobby_type: lobbyType }),
     ...(raw.match_id != null ? { timeline: readTimeline(raw) } : {}),
     match_id: normalizeMatchId(raw.match_id),
     duration: normalizeDuration(raw.duration),

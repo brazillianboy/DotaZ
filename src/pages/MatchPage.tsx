@@ -1,7 +1,12 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 
 import AbilityBuild from '../components/AbilityBuild'
+import MatchReportTabs from '../components/MatchReportTabs'
+import MatchPurchaseTimeline from '../components/MatchPurchaseTimeline'
+import SpecularButton from '../components/home/react-bits/SpecularButton'
+import HeroAvatar from '../components/HeroAvatar'
+import { heroName } from '../lib/heroes'
 import MatchTimeline from '../components/MatchTimeline'
 import AnalysisReport from '../components/AnalysisReport'
 import BuildingsMap from '../components/BuildingsMap'
@@ -9,9 +14,8 @@ import LaneReport from '../components/LaneReport'
 import LaningBenchmarks from '../components/LaningBenchmarks'
 import PlayerInsights from '../components/PlayerInsights'
 import ItemTimings from '../components/ItemTimings'
-import MatchHeader from '../components/MatchHeader'
+import MatchOverview from '../components/MatchOverview'
 import MatchParseNotice from '../components/MatchParseNotice'
-import PlayerStats from '../components/PlayerStats'
 import ReportPersistenceNotice from '../components/ReportPersistenceNotice'
 import TeamOverview from '../components/TeamOverview'
 import { useAuth } from '../hooks/useAuth'
@@ -46,6 +50,7 @@ import { getSupabase } from '../lib/supabase'
 import { useI18n } from '../i18n/I18nContext'
 import { matchIdErrorText, openDotaErrorText, type MatchIdErrorCode } from '../i18n/errors'
 import type { TranslationKey } from '../i18n/translations'
+import '../styles/matchReport.css'
 
 type MatchState =
   | { status: 'loading' }
@@ -331,10 +336,8 @@ export default function MatchPage() {
     }
   }, [])
 
-  const selectedPlayer =
-    state.status === 'report'
-      ? findPlayerBySlot((enrichedMatch ?? state.view.match).players, selectedSlot)
-      : null
+  const match = enrichedMatch ?? reportMatch
+  const selectedPlayer = match ? findPlayerBySlot(match.players, selectedSlot) : null
 
   // Сохранённые наблюдения из снимка отчёта: правила заново не пересчитываются.
   const selectedAnalysis =
@@ -343,87 +346,86 @@ export default function MatchPage() {
   return (
     <section className="stub match-page" aria-busy={state.status === 'loading'}>
       <div className="container">
-        {state.status === 'report' ? (
+        {state.status === 'report' && match ? (
           <div className="match-dashboard">
-            <MatchHeader match={enrichedMatch ?? state.view.match} requestedId={state.view.matchId}>
-              <MatchParseNotice outcome={parseOutcome} />
-            </MatchHeader>
-
-            <nav className="section-links panel" aria-label={t('match.sectionNavigation')}>
-              <a href="#match-teams">{t('match.sections.teams')}</a>
-              <a href="#match-timeline-title">{t('timeline.title')}</a>
-              <a href="#buildings-title">{t('buildings.title')}</a>
-              <a href="#ability-build-title">{t('abilities.title')}</a>
-              <a href="#player-analysis-title">{t('match.analysisTitle')}</a>
-            </nav>
-
-            <div id="match-teams" tabIndex={-1}>
-              <TeamOverview
-                players={(enrichedMatch ?? state.view.match).players}
-                selectedSlot={selectedSlot}
-                onSelect={setSelectedSlot}
-              />
+            <h1 className="visually-hidden">{t('match.title', { id: state.view.matchId })}</h1>
+            <div className="match-participant panel">
+              <label>
+                {selectedPlayer?.hero_id != null && (
+                  <span aria-hidden="true"><HeroAvatar key={selectedPlayer.hero_id} heroId={selectedPlayer.hero_id} /></span>
+                )}
+                <span>{t('match.sections.participant')}</span>
+                <select
+                  value={selectedSlot ?? ''}
+                  disabled={match.players.length === 0}
+                  onChange={event => setSelectedSlot(Number(event.target.value))}
+                >
+                  {selectedSlot === null && <option value="">{t('common.noData')}</option>}
+                  {match.players.map(player => (
+                    <option key={player.player_slot} value={player.player_slot}>
+                      {heroName(player.hero_id) ?? t('team.heroUnknown', { id: player.hero_id ?? '—' })}
+                      {player.player_name && ` · ${player.player_name}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
             </div>
 
-            <MatchTimeline key={state.view.matchId} match={enrichedMatch ?? state.view.match} />
-            <BuildingsMap match={enrichedMatch ?? state.view.match} />
-
-            <AbilityBuild
-              players={(enrichedMatch ?? state.view.match).players}
-              selectedSlot={selectedSlot}
-              onSelect={setSelectedSlot}
+            <MatchReportTabs
+              key={state.view.matchId}
+              panels={{
+                overview: (
+                  <MatchOverview match={match} requestedId={state.view.matchId} player={selectedPlayer}
+                    onSelect={setSelectedSlot}>
+                    <MatchParseNotice outcome={parseOutcome} />
+                  </MatchOverview>
+                ),
+                teams: <TeamOverview
+                  players={match.players}
+                  selectedSlot={selectedSlot}
+                  onSelect={setSelectedSlot}
+                  radiantWin={match.radiant_win}
+                />,
+                charts: <MatchTimeline match={match} selectedSlot={selectedSlot} />,
+                items: <>
+                  <MatchPurchaseTimeline players={match.players} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
+                  {itemTimingSnapshot !== undefined && (
+                    <ItemTimings player={selectedPlayer} patch={match.patch} snapshot={itemTimingSnapshot} />
+                  )}
+                  <AbilityBuild players={match.players} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
+                </>,
+                lane: <>
+                  <LaneReport player={selectedPlayer} />
+                  {benchmarkSnapshot !== undefined && (
+                    <LaningBenchmarks player={selectedPlayer} patch={match.patch} snapshot={benchmarkSnapshot} />
+                  )}
+                </>,
+                insights: <>
+                  {benchmarkSnapshot !== undefined && (
+                    <PlayerInsights player={selectedPlayer} patch={match.patch} snapshot={benchmarkSnapshot} />
+                  )}
+                  <AnalysisReport match={match} player={selectedPlayer} analysis={selectedAnalysis} hasPlayerInsights />
+                </>,
+                map: <BuildingsMap match={match} />,
+              }}
             />
-
-            <section className="player-analysis" aria-labelledby="player-analysis-title">
-              <h2 className="match-section__title" id="player-analysis-title">
-                {t('match.analysisTitle')}
-              </h2>
-              <PlayerStats player={selectedPlayer} />
-              <LaneReport player={selectedPlayer} />
-        {benchmarkSnapshot !== undefined && (
-          <>
-            <LaningBenchmarks
-              player={selectedPlayer}
-              patch={(enrichedMatch ?? state.view.match).patch}
-              snapshot={benchmarkSnapshot}
-            />
-            <PlayerInsights
-              player={selectedPlayer}
-              patch={(enrichedMatch ?? state.view.match).patch}
-              snapshot={benchmarkSnapshot}
-            />
-          </>
-        )}
-        {itemTimingSnapshot !== undefined && (
-          <ItemTimings
-            player={selectedPlayer}
-            patch={(enrichedMatch ?? state.view.match).patch}
-            snapshot={itemTimingSnapshot}
-          />
-        )}
-              <AnalysisReport
-                match={enrichedMatch ?? state.view.match}
-                player={selectedPlayer}
-                analysis={selectedAnalysis}
-                hasPlayerInsights
-              />
-            </section>
 
             <ReportPersistenceNotice
               view={state.view}
               save={state.save}
               loginLink={
-                <Link className="btn btn--ghost" to="/login">
+                <SpecularButton size="sm" to="/login">
                   {t('persistence.guest.loginLink')}
-                </Link>
+                </SpecularButton>
               }
               onRetrySave={handleRetrySave}
               retrying={retrying}
             />
 
-            <Link className="btn btn--ghost" to="/">
-              {t('common.backHome')}
-            </Link>
+            <div className="match-report__actions">
+              {user !== null && <SpecularButton size="sm" to="/history">{t('match.sections.history')}</SpecularButton>}
+              <SpecularButton size="sm" to="/">{t('common.backHome')}</SpecularButton>
+            </div>
           </div>
         ) : (
           <div className="stub__panel panel">
@@ -443,9 +445,9 @@ export default function MatchPage() {
               <p className="auth-alert auth-alert--error" role="alert">
                 {matchIdErrorText(t, state.code)}
               </p>
-              <Link className="btn btn--ghost" to="/">
+              <SpecularButton size="sm" to="/">
                 {t('common.backHome')}
-              </Link>
+              </SpecularButton>
             </>
           )}
 
@@ -457,13 +459,13 @@ export default function MatchPage() {
               </p>
               <div className="stub__actions">
                 {isRetryableError(state.error.kind) && (
-                  <button type="button" className="btn btn--primary" onClick={retry}>
+                  <SpecularButton size="sm" type="button" onClick={retry}>
                     {t('match.error.retry')}
-                  </button>
+                  </SpecularButton>
                 )}
-                <Link className="btn btn--ghost" to="/">
+                <SpecularButton size="sm" to="/">
                   {t('common.backHome')}
-                </Link>
+                </SpecularButton>
               </div>
             </>
           )}
@@ -477,9 +479,9 @@ export default function MatchPage() {
                 {t('match.reportError.note')}
               </p>
               <div className="stub__actions">
-                <Link className="btn btn--ghost" to="/">
+                <SpecularButton size="sm" to="/">
                   {t('common.backHome')}
-                </Link>
+                </SpecularButton>
               </div>
             </>
           )}

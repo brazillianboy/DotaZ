@@ -467,3 +467,19 @@ describe('BuildingsMap — карта зданий', () => {
     expect(html).not.toMatch(/[А-Яа-яЁё]/)
   })
 })
+
+
+describe('Radio selection of match players and confirmed team winner', () => {
+  it('marks only the confirmed winning roster and keeps the selected player on the correct side', () => {
+    const { players } = normalizeMatch(RAW_MATCH)
+    const html = render(<TeamOverview players={players} selectedSlot={128} radiantWin={false} onSelect={() => {}} />, 'en')
+    const radiant = html.match(/<section class="panel match-roster match-roster--radiant".*?<\/section>/)?.[0]
+    const dire = html.match(/<section class="panel match-roster match-roster--dire".*?<\/section>/)?.[0]
+    expect(radiant).not.toContain('Victory')
+    expect(radiant).not.toContain('aria-pressed="true"')
+    expect(dire).toContain('Victory')
+    expect(dire).toContain('aria-pressed="true"')
+    expect(render(<TeamOverview players={players} selectedSlot={null} radiantWin={null} onSelect={() => {}} />, 'en'))
+      .not.toContain('match-roster__winner')
+  })
+})

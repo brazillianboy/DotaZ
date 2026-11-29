@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { heroImageUrl, heroName, isKnownHero } from '../lib/heroes'
@@ -6,11 +6,13 @@ import { inventoryItems, sortInventoryChronologically, type InventoryItem } from
 import { purchaseClockText } from '../lib/items'
 import { groupPlayers } from '../lib/matchView'
 import type { NormalizedPlayer, PlayerTeam } from '../types/match'
+import HeroAvatar from './HeroAvatar'
 import { useI18n } from '../i18n/I18nContext'
-import { kdaPart } from '../i18n/viewLabels'
+import { kdaPart, kdaText } from '../i18n/viewLabels'
 
 interface TeamOverviewProps {
   players: NormalizedPlayer[]
+  radiantWin?: boolean | null
   selectedSlot: number | null
   onSelect: (playerSlot: number) => void
 }
@@ -96,6 +98,7 @@ function ItemsCell({ player }: { player: NormalizedPlayer }) {
 }
 
 interface TeamTableProps {
+  maxNetWorth: number
   team: PlayerTeam | null
   title: string
   players: NormalizedPlayer[]
@@ -112,7 +115,7 @@ interface TeamTableProps {
  * бейджа. Длинные имена обрезаются многоточием, полное значение доступно в подсказке.
  * Таблица не сжимается: при нехватке места появляется горизонтальная прокрутка.
  */
-function TeamTable({ team, title, players, selectedSlot, onSelect }: TeamTableProps) {
+function TeamTable({ team, title, players, selectedSlot, onSelect, maxNetWorth }: TeamTableProps) {
   const { t } = useI18n()
   const teamClass = team ?? 'unknown'
 
@@ -232,6 +235,11 @@ function TeamTable({ team, title, players, selectedSlot, onSelect }: TeamTablePr
                     <td className="team-table__cell team-table__cell--num">{cellText(player.denies)}</td>
                     <td className="team-table__cell team-table__cell--num">
                       {cellText(player.net_worth)}
+                      {player.net_worth !== null && maxNetWorth > 0 && (
+                        <span className="team-table__stat-bar" aria-hidden="true">
+                          <i style={{ width: (100 * player.net_worth / maxNetWorth) + '%' }} />
+                        </span>
+                      )}
                     </td>
                     <td className="team-table__cell team-table__cell--num">
                       {cellText(player.gold_per_min)}
@@ -268,16 +276,57 @@ function TeamTable({ team, title, players, selectedSlot, onSelect }: TeamTablePr
  * отдельной таблицей с нейтральным заголовком. Выбор строки не выполняет ни запросов,
  * ни записей в базу — это локальное состояние страницы.
  */
-export default function TeamOverview({ players, selectedSlot, onSelect }: TeamOverviewProps) {
+export default function TeamOverview({ players, selectedSlot, onSelect, radiantWin }: TeamOverviewProps) {
   const { t } = useI18n()
-  const grouped = groupPlayers(players)
+  const grouped = useMemo(() => groupPlayers(players), [players])
+  const maxNetWorth = players.reduce((max, player) => Math.max(max, player.net_worth ?? 0), 0)
+  const winner = radiantWin == null ? null : radiantWin ? 'radiant' : 'dire'
 
   return (
     <div className="team-overview">
+      <div className="match-rosters">
+        {(['radiant', 'dire'] as const).map(team => (
+          <section className={`panel match-roster match-roster--${team}`} key={team}>
+            <h2 className="match-section__title">
+              {t(team === 'radiant' ? 'team.radiantTitle' : 'team.direTitle')}
+              {winner === team && <span className="match-roster__winner">{t('match.teams.winner')}</span>}
+            </h2>
+            {grouped[team].length === 0 && <p className="stub__hint">{t('team.noPlayers')}</p>}
+            <ul>
+              {grouped[team].map(player => {
+                const hero = heroName(player.hero_id) ?? t('team.heroUnknown', { id: player.hero_id ?? '—' })
+                return (
+                  <li key={player.player_slot}>
+                    <button type="button" aria-pressed={player.player_slot === selectedSlot}
+                      onClick={() => onSelect(player.player_slot)}>
+                      {player.hero_id !== null && <HeroAvatar heroId={player.hero_id} />}
+                      <span className="match-roster__name">
+                        <strong>{hero}</strong>
+                        <small>{player.player_name ?? t('team.unknownPlayer')}</small>
+                      </span>
+                      <span className="match-roster__metric">
+                        <small>{t('team.columnKda')}</small>
+                        {kdaText(player.kills, player.deaths, player.assists)}
+                      </span>
+                      <span className="match-roster__metric">
+                        <small>{t('team.columnGpm')}</small>{cellText(player.gold_per_min)}
+                      </span>
+                      <span className="match-roster__metric">
+                        <small>{t('team.columnXpm')}</small>{cellText(player.xp_per_min)}
+                      </span>
+                    </button>
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+        ))}
+      </div>
       <TeamTable
         team="radiant"
         title={t('team.radiantTitle')}
         players={grouped.radiant}
+        maxNetWorth={maxNetWorth}
         selectedSlot={selectedSlot}
         onSelect={onSelect}
       />
@@ -285,6 +334,7 @@ export default function TeamOverview({ players, selectedSlot, onSelect }: TeamOv
         team="dire"
         title={t('team.direTitle')}
         players={grouped.dire}
+        maxNetWorth={maxNetWorth}
         selectedSlot={selectedSlot}
         onSelect={onSelect}
       />
@@ -293,6 +343,7 @@ export default function TeamOverview({ players, selectedSlot, onSelect }: TeamOv
           team={null}
           title={t('match.players.unknownTeam')}
           players={grouped.unknown}
+          maxNetWorth={maxNetWorth}
           selectedSlot={selectedSlot}
           onSelect={onSelect}
         />

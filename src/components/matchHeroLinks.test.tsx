@@ -80,8 +80,9 @@ describe('таблица игроков — ссылки на профили г�
       'ru',
     )
     expect(countOf(html, 'class="team-table__select"')).toBe(10)
-    expect(countOf(html, 'aria-pressed="true"')).toBe(1)
-    expect(countOf(html, 'aria-pressed="false"')).toBe(9)
+    const tables = [...html.matchAll(/<table\b[\s\S]*?<\/table>/g)].map(match => match[0]).join('')
+    expect(countOf(tables, 'aria-pressed="true"')).toBe(1)
+    expect(countOf(tables, 'aria-pressed="false"')).toBe(9)
   })
 
   it('ссылка ведёт на канонический ID героя (Рубик — 86)', () => {

@@ -96,6 +96,25 @@ function benchmarkSnapshot(): BenchmarkSnapshot {
 }
 
 describe('round-trip отчёта: новые поля Task 16', () => {
+  it('сохраняет известное лобби и читает снимок без поля либо с ошибочным значением', () => {
+    const insert = buildReportInsert({
+      userId: 'user-a',
+      requestedId: '9007760151',
+      match: normalizeMatch({ ...RAW_MATCH, lobby_type: 7 }),
+      fetchedAt: '2026-11-07T00:00:00.000Z',
+    })
+    expect(insert.match_payload.match.lobby_type).toBe(7)
+    for (const lobby of [7, undefined, 'ranked']) {
+      const row = makeRow(insert)
+      const parsed = parseStoredMatchReport({
+        ...row,
+        match_payload: { ...row.match_payload, match: { ...row.match_payload.match, lobby_type: lobby } },
+      })
+      expect(parsed.ok).toBe(true)
+      if (parsed.ok) expect(parsed.view.match.lobby_type).toBe(typeof lobby === 'number' ? lobby : undefined)
+    }
+  })
+
   it('сохраняет патч, линию и lane_role без смены версии снимка', () => {
     const insert = makeInsert()
     expect(insert.match_payload.snapshot_version).toBe(MATCH_REPORT_SNAPSHOT_VERSION)

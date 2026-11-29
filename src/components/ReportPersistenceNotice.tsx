@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import SpecularButton from './home/react-bits/SpecularButton'
 
 import type { ReportSaveState } from '../lib/matchReportFlow'
 import type { MatchReportView } from '../lib/matchReports'
@@ -146,9 +147,9 @@ export default function ReportPersistenceNotice({
 
       {canRetry && (
         <div className="stub__actions">
-          <button type="button" className="btn btn--primary" onClick={onRetrySave} disabled={retrying}>
+          <SpecularButton size="sm" type="button" onClick={onRetrySave} disabled={retrying}>
             {retrying ? t('persistence.retrying') : t('persistence.retry')}
-          </button>
+          </SpecularButton>
         </div>
       )}
     </section>

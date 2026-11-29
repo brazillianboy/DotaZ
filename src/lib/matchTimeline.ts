@@ -70,6 +70,12 @@ export function periodPoints(times: Samples, values: Samples, end: number): Poin
 export function advantageTimes(data: TimelineData): number[] {
   return Array.from(new Set(data.players.flatMap(p => p.times.filter((t): t is number => t !== null && t >= 0 && t % 60 === 0)))).sort((a, b) => a - b)
 }
+export function teamAdvantagePoints(data: TimelineData, metric: 'gold' | 'xp', end: number): Point[] {
+  const times = advantageTimes(data)
+  const values = metric === 'gold' ? data.radiant_gold_adv : data.radiant_xp_adv
+  return values.length === times.length ? periodPoints(times, values, end) : []
+}
+
 export function timelineEvents(data: TimelineData, end: number): Event[] {
   const events: Event[] = data.objectives.map(e => ({ time: e.time, type: e.type, detail: e.key }))
   for (const p of data.players) for (const kill of p.kills_log) {

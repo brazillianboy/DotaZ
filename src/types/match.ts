@@ -175,6 +175,8 @@ export interface NormalizedMatch {
   dire_score: number | null
   /** Числовой режим игры OpenDota (`game_mode`) или `null`. */
   game_mode: number | null
+  /** Тип лобби OpenDota. В прежних снимках поле отсутствует. */
+  lobby_type?: number
   /**
    * Числовой id патча OpenDota (`patch`, например 60 = «7.41») или `null`.
    * Нужен для сопоставления с нормативами строго в пределах одного патча (Task 16).

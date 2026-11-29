@@ -191,7 +191,7 @@ describe('MatchPage — локализация ссылок навигации',
 
   it('сохраняет существующий маршрут «на главную» (/)', () => {
     expect(matchPageSource).toMatch(
-      /<Link className="btn btn--ghost" to="\/">\s*\{t\('common\.backHome'\)\}/,
+      /<SpecularButton size="sm" to="\/">\s*\{t\('common\.backHome'\)\}/,
     )
   })
 

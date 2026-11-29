@@ -431,7 +431,8 @@ describe('портреты и выбор игрока не сломаны лок
       'ru',
     )
     expect(html.split('class="team-table__select"').length - 1).toBe(10)
-    expect(html.split('aria-pressed="true"').length - 1).toBe(1)
-    expect(html.split('aria-pressed="false"').length - 1).toBe(9)
+    const tables = [...html.matchAll(/<table\b[\s\S]*?<\/table>/g)].map(match => match[0]).join('')
+    expect(tables.split('aria-pressed="true"').length - 1).toBe(1)
+    expect(tables.split('aria-pressed="false"').length - 1).toBe(9)
   })
 })

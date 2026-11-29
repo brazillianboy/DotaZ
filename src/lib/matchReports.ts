@@ -193,6 +193,7 @@ export function buildMatchSnapshot(match: NormalizedMatch, requestedId: string):
       radiant_score: match.radiant_score,
       dire_score: match.dire_score,
       game_mode: match.game_mode,
+      ...(match.lobby_type !== undefined && { lobby_type: match.lobby_type }),
       region: match.region,
       start_time: match.start_time,
       patch: match.patch,
@@ -959,6 +960,7 @@ function parseNormalizedMatch(value: unknown): Parse<NormalizedMatch> {
   const radiantScore = parseOptionalNullableInteger(value.radiant_score)
   const direScore = parseOptionalNullableInteger(value.dire_score)
   const gameMode = parseOptionalNullableInteger(value.game_mode)
+  const lobbyType = parseOptionalNullableInteger(value.lobby_type)
   const region = parseOptionalNullableInteger(value.region)
   const startTime = parseOptionalNullableInteger(value.start_time)
   const towerStatusRadiant = parseOptionalNullableInteger(value.tower_status_radiant)
@@ -990,6 +992,7 @@ function parseNormalizedMatch(value: unknown): Parse<NormalizedMatch> {
       radiant_score: radiantScore.value,
       dire_score: direScore.value,
       game_mode: gameMode.value,
+      ...(lobbyType.ok && lobbyType.value !== null && { lobby_type: lobbyType.value }),
       region: region.value,
       start_time: startTime.value,
       // Task 16: числовой id патча. В снимках v1/v2 поля нет → `null` (совместимость).

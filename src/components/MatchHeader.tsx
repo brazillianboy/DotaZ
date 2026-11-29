@@ -1,115 +1,80 @@
 import type { ReactNode } from 'react'
-
-import { gameModeSlug, matchAgeDays, matchScore, regionName, startTimeToIso } from '../lib/matchMeta'
-import type { NormalizedMatch } from '../types/match'
 import { useI18n } from '../i18n/I18nContext'
+import type { TranslationKey } from '../i18n/translations'
 import { durationText, timestampText } from '../i18n/viewLabels'
+import { gameModeSlug, matchScore, regionName, startTimeToIso } from '../lib/matchMeta'
+import type { NormalizedMatch, PlayerTeam } from '../types/match'
+
+// IDs from OpenDota dotaconstants/build/lobby_type.json.
+const lobbyLabels: Partial<Record<number, TranslationKey>> = {
+  0: 'match.overview.lobby.normal', 1: 'match.overview.lobby.practice', 2: 'match.overview.lobby.tournament',
+  3: 'match.overview.lobby.tutorial', 4: 'match.overview.lobby.coop', 5: 'match.overview.lobby.rankedTeam',
+  6: 'match.overview.lobby.rankedSolo', 7: 'match.overview.lobby.ranked', 8: 'match.overview.lobby.mid',
+  9: 'match.overview.lobby.cup', 10: 'match.overview.lobby.localBots', 11: 'match.overview.lobby.spectator',
+  12: 'match.overview.lobby.event', 13: 'match.overview.lobby.gauntlet', 14: 'match.overview.lobby.newPlayer',
+  15: 'match.overview.lobby.featured',
+}
 
 interface MatchHeaderProps {
   match: NormalizedMatch
-  /** Проверенный ID из адреса: показывается, если в ответе ID отсутствует. */
   requestedId: string
-  /** Статус автоматической обработки реплея (Task 14) — рядом с шапкой. */
   children?: ReactNode
 }
 
-/**
- * Шапка матча (Task 15).
- *
- * Показывает только подтверждённые данные: победителя, счёт, длительность, ID,
- * режим, регион, время начала и источник. Отсутствующие значения помечаются как
- * «нет данных» и не подменяются выдуманными числами. Победитель выделяется не
- * только цветом: рядом стоит текстовая подпись победы.
- */
+function ResultSide({ team, winner }: { team: PlayerTeam; winner: PlayerTeam | null }) {
+  const { t } = useI18n()
+  return (
+    <div className={'match-result__side match-result__side--' + team}>
+      <span className="match-result__crest" aria-hidden="true"><i /></span>
+      <span className="match-result__identity">
+        <strong>{t(team === 'radiant' ? 'team.radiantTitle' : 'team.direTitle')}</strong>
+        {winner !== null && <span className="match-result__outcome" data-won={winner === team}>
+          {t(winner === team ? 'match.overview.victory' : 'match.overview.defeat')}
+        </span>}
+      </span>
+    </div>
+  )
+}
+
 export default function MatchHeader({ match, requestedId, children }: MatchHeaderProps) {
   const { t, locale } = useI18n()
   const score = matchScore(match)
   const winner = match.radiant_win === null ? null : match.radiant_win ? 'radiant' : 'dire'
-  const winnerLabel =
-    winner === 'radiant'
-      ? t('matchHeader.winnerRadiant')
-      : winner === 'dire'
-        ? t('matchHeader.winnerDire')
-        : t('matchHeader.winnerUnknown')
-  const modeSlug = gameModeSlug(match.game_mode)
-  const modeLabel =
-    modeSlug === null
-      ? t('common.noData')
-      : modeSlug
-          .split('_')
-          .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-          .join(' ')
-  const region = regionName(match.region)
-  const startedText = timestampText(startTimeToIso(match.start_time), locale)
-  const ageDays = matchAgeDays(match.start_time, new Date())
+  const winnerLabel = t(winner === null ? 'matchHeader.winnerUnknown' :
+    winner === 'radiant' ? 'matchHeader.winnerRadiant' : 'matchHeader.winnerDire')
+  const mode = gameModeSlug(match.game_mode)?.split('_')
+    .map(part => part.charAt(0).toUpperCase() + part.slice(1)).join(' ')
+  const lobby = match.lobby_type === undefined ? undefined : lobbyLabels[match.lobby_type]
   const matchId = match.match_id ?? requestedId
+  const duration = durationText(t, match.duration)
+  const started = startTimeToIso(match.start_time)
 
   return (
-    <header className="match-header panel" aria-labelledby="match-header-title">
-      <div className="match-header__bar">
-        <div className={`match-header__winner match-header__winner--${winner ?? 'unknown'}`}>
-          <span className="match-header__winner-text" role="status">
-            {winnerLabel}
-          </span>
+    <header className="match-result panel" aria-labelledby="match-header-title">
+      <h2 id="match-header-title" className="visually-hidden">{t('match.title', { id: matchId })}</h2>
+      <div className="match-result__bar" data-winner={winner ?? 'unknown'}>
+        <ResultSide team="radiant" winner={winner} />
+        <div className="match-result__score" role="group" aria-label={t('matchHeader.score')}>
+          <strong data-team="radiant"><span className="visually-hidden">{t('team.radiantTitle')} </span>{score.radiant ?? '—'}</strong>
+          <div className="match-result__time">
+            <time>{duration}</time>
+            <span>{winnerLabel}</span>
+          </div>
+          <strong data-team="dire"><span className="visually-hidden">{t('team.direTitle')} </span>{score.dire ?? '—'}</strong>
         </div>
-
-        <div className="match-header__score" aria-label={t('matchHeader.score')}>
-          <span className="match-header__score-side match-header__score-side--radiant">
-            {t('matchHeader.radiantShort')}
-          </span>
-          <span className="match-header__score-value">
-            {score.radiant === null ? t('common.noData') : score.radiant}
-          </span>
-          <span className="match-header__score-sep" aria-hidden="true">
-            :
-          </span>
-          <span className="match-header__score-value">
-            {score.dire === null ? t('common.noData') : score.dire}
-          </span>
-          <span className="match-header__score-side match-header__score-side--dire">
-            {t('matchHeader.direShort')}
-          </span>
-        </div>
-
-        <h1 className="match-header__title" id="match-header-title">
-          {t('match.title', { id: matchId })}
-        </h1>
+        <ResultSide team="dire" winner={winner} />
       </div>
-
-      <dl className="match-header__meta">
-        <div className="match-header__meta-item">
-          <dt>{t('matchHeader.duration')}</dt>
-          <dd>{durationText(t, match.duration)}</dd>
-        </div>
-        <div className="match-header__meta-item">
-          <dt>{t('matchHeader.matchId')}</dt>
-          <dd className="match-header__mono">{matchId}</dd>
-        </div>
-        <div className="match-header__meta-item">
-          <dt>{t('matchHeader.gameMode')}</dt>
-          <dd>{modeLabel}</dd>
-        </div>
-        <div className="match-header__meta-item">
-          <dt>{t('matchHeader.region')}</dt>
-          <dd>{region ?? t('common.noData')}</dd>
-        </div>
-        <div className="match-header__meta-item">
-          <dt>{t('matchHeader.started')}</dt>
-          <dd>
-            {startedText ?? t('common.noData')}
-            {ageDays !== null && ` · ${t('matchHeader.ageDays', { days: ageDays })}`}
-          </dd>
-        </div>
-        <div className="match-header__meta-item">
-          <dt>{t('matchHeader.source')}</dt>
-          <dd>{t('matchHeader.sourceValue')}</dd>
-        </div>
+      <dl className="match-result__meta">
+        <div><dt>{t('matchHeader.matchId')}</dt><dd>{matchId}</dd></div>
+        <div><dt>{t('matchHeader.gameMode')}</dt><dd>{mode ?? t('common.noData')}</dd></div>
+        {lobby && <div><dt>{t('match.overview.lobby')}</dt><dd>{t(lobby)}</dd></div>}
+        <div><dt>{t('matchHeader.region')}</dt><dd>{regionName(match.region) ?? t('common.noData')}</dd></div>
+        <div><dt>{t('matchHeader.started')}</dt><dd>
+          {started ? <time dateTime={started}>{timestampText(started, locale)}</time> : t('common.noData')}
+        </dd></div>
+        <div><dt>{t('matchHeader.source')}</dt><dd>{t('matchHeader.sourceValue')}</dd></div>
       </dl>
-
-      {score.source === null && (
-        <p className="stub__hint">{t('matchHeader.scoreUnavailable')}</p>
-      )}
-
+      {score.source === null && <p className="match-result__notice">{t('matchHeader.scoreUnavailable')}</p>}
       {children}
     </header>
   )

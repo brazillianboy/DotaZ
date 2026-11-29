@@ -15,6 +15,7 @@ import type { TranslationKey } from '../i18n/translations'
 
 interface BuildingsMapProps {
   match: NormalizedMatch
+  compact?: boolean
 }
 
 const LANE_KEYS: Record<LaneName, TranslationKey> = {
@@ -313,7 +314,7 @@ function TeamSummary({
  * «стоит/разрушено/неизвестно»; подробная разбивка по линиям и ярусам вынесена в
  * раскрываемый блок, чтобы секция не превращалась в плотный текст.
  */
-export default function BuildingsMap({ match }: BuildingsMapProps) {
+export default function BuildingsMap({ match, compact = false }: BuildingsMapProps) {
   const { t } = useI18n()
   // Фон — изображение карты, построенное из проверенных данных игры (см. `buildings.ts`).
   // Если файл недоступен, интерфейс честно сообщает об этом и показывает маркеры на
@@ -337,6 +338,67 @@ export default function BuildingsMap({ match }: BuildingsMapProps) {
   const teams: TeamSide[] = ['radiant', 'dire']
   const legendStates: BuildingStatus['state'][] = ['standing', 'destroyed', 'unknown']
 
+  const map = (
+    <figure className="buildings__map">
+      <div
+        className={`buildings__map-frame${
+          mapImageFailed ? ' buildings__map-frame--no-image' : ''
+        }`}
+      >
+        <img
+          className="buildings__map-image"
+          src={MAP_IMAGE_SRC}
+          alt={t('buildings.mapImageAlt')}
+          loading="lazy"
+          decoding="async"
+          onError={() => setMapImageFailed(true)}
+        />
+        {mapImageFailed && (
+          <p className="buildings__map-missing" role="status">
+            {t('buildings.mapImageMissing')}
+          </p>
+        )}
+        <ul className="buildings__markers" aria-label={t('buildings.mapLabel')}>
+          {buildings.map((building) => (
+            <MapMarker key={building.id} t={t} building={building} />
+          ))}
+        </ul>
+      </div>
+      {!compact && <figcaption className="buildings__legend">
+        <span className="buildings__legend-title">{t('buildings.legendTitle')}</span>
+        <ul className="buildings__legend-list">
+          {teams.map((team) => (
+            <li className={`legend-item legend-item--team legend-item--${team}`} key={team}>
+              <span className="legend-item__marker legend-item__marker--team" aria-hidden="true" />
+              {t(TEAM_KEYS[team])}
+            </li>
+          ))}
+        </ul>
+        <ul className="buildings__legend-list">
+          {legendStates.map((state) => (
+            <li className={`legend-item legend-item--${state}`} key={state}>
+              <span className="legend-item__marker" aria-hidden="true">
+                {STATE_SYMBOLS[state]}
+              </span>
+              {t(STATE_KEYS[state])}
+            </li>
+          ))}
+        </ul>
+        <span className="stub__hint">{t('buildings.legendTeams')}</span>
+        <span className="stub__hint">{t('buildings.shapeLegend')}</span>
+      </figcaption>}
+    </figure>
+  )
+
+  if (compact) {
+    return (
+      <section className="match-overview-map panel" aria-labelledby="overview-buildings-title">
+        <h2 id="overview-buildings-title">{t('buildings.title')}</h2>
+        {map}
+      </section>
+    )
+  }
+
   const countByState = (team: TeamSide, state: BuildingStatus['state']): number =>
     buildings.filter((building) => building.side === team && building.state === state).length
 
@@ -348,55 +410,7 @@ export default function BuildingsMap({ match }: BuildingsMapProps) {
       <p className="stub__text">{t('buildings.lead')}</p>
 
       <div className="buildings__layout">
-        <figure className="buildings__map">
-          <div
-            className={`buildings__map-frame${
-              mapImageFailed ? ' buildings__map-frame--no-image' : ''
-            }`}
-          >
-            <img
-              className="buildings__map-image"
-              src={MAP_IMAGE_SRC}
-              alt={t('buildings.mapImageAlt')}
-              loading="lazy"
-              decoding="async"
-              onError={() => setMapImageFailed(true)}
-            />
-            {mapImageFailed && (
-              <p className="buildings__map-missing" role="status">
-                {t('buildings.mapImageMissing')}
-              </p>
-            )}
-            <ul className="buildings__markers" aria-label={t('buildings.mapLabel')}>
-              {buildings.map((building) => (
-                <MapMarker key={building.id} t={t} building={building} />
-              ))}
-            </ul>
-          </div>
-          <figcaption className="buildings__legend">
-            <span className="buildings__legend-title">{t('buildings.legendTitle')}</span>
-            <ul className="buildings__legend-list">
-              {teams.map((team) => (
-                <li className={`legend-item legend-item--team legend-item--${team}`} key={team}>
-                  <span className="legend-item__marker legend-item__marker--team" aria-hidden="true" />
-                  {t(TEAM_KEYS[team])}
-                </li>
-              ))}
-            </ul>
-            <ul className="buildings__legend-list">
-              {legendStates.map((state) => (
-                <li className={`legend-item legend-item--${state}`} key={state}>
-                  <span className="legend-item__marker" aria-hidden="true">
-                    {STATE_SYMBOLS[state]}
-                  </span>
-                  {t(STATE_KEYS[state])}
-                </li>
-              ))}
-            </ul>
-            <span className="stub__hint">{t('buildings.legendTeams')}</span>
-            <span className="stub__hint">{t('buildings.shapeLegend')}</span>
-          </figcaption>
-        </figure>
+        {map}
 
         <div className="buildings__summary">
           <h3 className="buildings__summary-title">{t('buildings.mapSummaryTitle')}</h3>
