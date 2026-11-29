@@ -8,8 +8,7 @@ import LanguageSwitcher from './LanguageSwitcher'
 
 /**
  * Глобальная шапка сайта (Task 2, локализация — Task 13).
- * Пункты «Мета» и «О проекте» из референса пока не имеют маршрутов —
- * они показаны как неактивные элементы, чтобы не создавать «битых» ссылок.
+ * На главной информация о проекте размещена в подвале.
  * Переключатель языка (RU/EN) переключает интерфейс без перезагрузки страницы.
  */
 export default function AppHeader() {
@@ -114,13 +113,19 @@ export default function AppHeader() {
                 </NavLink>
               </li>
               <li>
-                <span
-                  className="main-nav__link main-nav__link--disabled"
-                  aria-disabled="true"
-                  title={t('nav.sectionSoon')}
-                >
-                  {t('nav.about')}
-                </span>
+                {location.pathname === '/' ? (
+                  <a className="main-nav__link" href="#home-about-title" onClick={() => setMenuOpen(false)}>
+                    {t('nav.about')}
+                  </a>
+                ) : (
+                  <span
+                    className="main-nav__link main-nav__link--disabled"
+                    aria-disabled="true"
+                    title={t('nav.sectionSoon')}
+                  >
+                    {t('nav.about')}
+                  </span>
+                )}
               </li>
             </ul>
           </nav>

@@ -1,0 +1,82 @@
+/* From Uiverse.io by kleenpulse - https://uiverse.io/kleenpulse/dangerous-horse-41
+   MIT License, Copyright (c) kleenpulse (Liquid) */
+.home-gradient-button {
+  --cut: 12px;
+  --edge: 2px;
+  --inner-corner: calc(var(--cut) + var(--edge) / 2);
+  --inner-right: calc(100% - var(--edge));
+  --inner-bottom: calc(100% - var(--inner-corner));
+  position: relative;
+  isolation: isolate;
+  display: inline-grid;
+  place-items: center;
+  min-height: 52px;
+  padding: 10px 21px;
+  border: 0;
+  clip-path: polygon(0 var(--cut), var(--cut) 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, 0 100%);
+  background: #9f102a;
+  color: #fff;
+  font: inherit;
+  font-size: .84rem;
+  font-weight: 800;
+  letter-spacing: .065em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.home-gradient-button::before,
+.home-gradient-button::after {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+}
+
+.home-gradient-button::before {
+  z-index: -2;
+  background: linear-gradient(-45deg, #800c21, #ff5a65, #b81634, #fa7566, #800c21);
+  background-size: 300% 300%;
+  animation: home-gradient-travel 5s ease infinite;
+}
+
+.home-gradient-button::after {
+  z-index: -1;
+  background: linear-gradient(#261c28, #100e16);
+  clip-path: polygon(var(--edge) var(--inner-corner), var(--inner-corner) var(--edge), var(--inner-right) var(--edge), var(--inner-right) var(--inner-bottom), var(--inner-bottom) var(--inner-right), var(--edge) var(--inner-right));
+  transition: clip-path .45s, background .2s;
+}
+
+.home-gradient-button:enabled:focus-visible {
+  outline: 0;
+}
+
+.home-gradient-button:enabled:focus-visible::before { box-shadow: inset 0 0 0 4px #ffb8c0; }
+
+.home-gradient-button:enabled:focus-visible::after,
+.home-gradient-button:enabled:hover::after {
+  background: #521124;
+  clip-path: polygon(var(--inner-right) var(--inner-bottom), var(--inner-right) var(--edge), var(--inner-right) var(--edge), var(--inner-right) var(--inner-bottom), var(--inner-bottom) var(--inner-right), var(--inner-bottom) var(--inner-right));
+}
+
+.home-gradient-button:enabled:hover {
+  text-shadow: 0 1px 3px #26030b, 0 0 5px #26030b;
+}
+
+.home-gradient-button:disabled {
+  opacity: .7;
+  cursor: wait;
+}
+
+.home-gradient-button:disabled::before {
+  animation-play-state: paused;
+}
+
+@keyframes home-gradient-travel {
+  0%, 100% { background-position: 31% 0; }
+  50% { background-position: 70% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-gradient-button::before { animation: none; }
+  .home-gradient-button::after { transition: none; }
+}

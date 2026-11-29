@@ -1,0 +1,129 @@
+/* From Uiverse.io by 00Kubi - https://uiverse.io/00Kubi/cowardly-eagle-56
+   MIT License, Copyright (c) kennyotsu (kotsu), 00Kubi (Kubi) */
+.home-cyber {
+  min-width: 0;
+  perspective: 800px;
+}
+
+.home-cyber__face {
+  --cut: 13px;
+  position: relative;
+  isolation: isolate;
+  height: 100%;
+  min-height: 166px;
+  display: grid;
+  padding: 20px;
+  background: linear-gradient(145deg, #795060, #30303e 35%, #261c2a 75%, #a64a57);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  transition: transform .28s ease, background-color .25s ease;
+}
+
+.home-cyber__face::before {
+  position: absolute;
+  z-index: -1;
+  inset: 1px;
+  background: linear-gradient(145deg, #1e1924, #0f101a 52%, #201119);
+  clip-path: inherit;
+  content: '';
+}
+
+.home-cyber__effects {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.home-cyber__glare,
+.home-cyber__scan {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.home-cyber__glare {
+  background:
+    radial-gradient(circle at var(--cyber-x, 50%) var(--cyber-y, 50%), #ec3e5d46, transparent 66%),
+    linear-gradient(125deg, transparent 35%, #f8c0ce12 50%, transparent 65%);
+  transition: opacity .3s ease;
+}
+
+.home-cyber__scan {
+  background: linear-gradient(transparent, #e94c661b, transparent);
+  transform: translateY(-100%);
+}
+
+.home-cyber__corners i,
+.home-cyber__lines i,
+.home-cyber__particles i {
+  position: absolute;
+}
+
+.home-cyber__corners i {
+  width: 11px;
+  height: 11px;
+  border: solid #be4158;
+  opacity: .65;
+  transition: opacity .3s;
+}
+
+.home-cyber__corners i:nth-child(1) { top: 7px; left: 7px; border-width: 1px 0 0 1px; }
+.home-cyber__corners i:nth-child(2) { top: 7px; right: 7px; border-width: 1px 1px 0 0; }
+.home-cyber__corners i:nth-child(3) { bottom: 7px; left: 7px; border-width: 0 0 1px 1px; }
+.home-cyber__corners i:nth-child(4) { bottom: 7px; right: 7px; border-width: 0 1px 1px 0; }
+
+.home-cyber__lines i {
+  left: 0;
+  right: 0;
+  height: 1px;
+  opacity: 0;
+  background: linear-gradient(90deg, transparent, #ef5f7539, transparent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.home-cyber__lines i:nth-child(1) { top: 20%; }
+.home-cyber__lines i:nth-child(2) { top: 40%; --delay: .45s; transform-origin: right; }
+.home-cyber__lines i:nth-child(3) { top: 60%; --delay: .9s; }
+.home-cyber__lines i:nth-child(4) { top: 80%; --delay: 1.3s; transform-origin: right; }
+
+.home-cyber__particles i {
+  width: 2px;
+  height: 2px;
+  background: #ff8090;
+  border-radius: 50%;
+  opacity: 0;
+}
+
+.home-cyber__particles i:nth-child(1) { top: 40%; left: 20%; --px: 1; --py: -1; }
+.home-cyber__particles i:nth-child(2) { top: 60%; right: 20%; --px: -1; --py: -1; --delay: .3s; }
+.home-cyber__particles i:nth-child(3) { top: 20%; left: 40%; --px: .5; --py: 1; --delay: .6s; }
+.home-cyber__particles i:nth-child(4) { top: 80%; right: 40%; --px: -.5; --py: 1; --delay: .9s; }
+.home-cyber__particles i:nth-child(5) { top: 30%; left: 60%; --px: 1; --py: .5; --delay: 1.2s; }
+.home-cyber__particles i:nth-child(6) { top: 70%; right: 60%; --px: -1; --py: .5; --delay: 1.5s; }
+
+.home-cyber__content { position: relative; }
+
+.home-cyber:focus-within .home-cyber__glare { opacity: 1; }
+
+@media (hover: hover) and (pointer: fine) {
+  .home-cyber:hover .home-cyber__glare,
+  .home-cyber:hover .home-cyber__corners i { opacity: 1; }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .home-cyber:hover .home-cyber__face { transform: rotateX(var(--cyber-rx, 0deg)) rotateY(var(--cyber-ry, 0deg)); }
+  .home-cyber:hover .home-cyber__scan { opacity: 1; animation: home-cyber-scan 3s linear infinite; }
+  .home-cyber:hover .home-cyber__lines i { animation: home-cyber-lines 3s linear var(--delay, 0s) infinite; }
+  .home-cyber:hover .home-cyber__particles i { animation: home-cyber-particle 2.8s var(--delay, 0s) infinite; }
+}
+
+@keyframes home-cyber-scan { to { transform: translateY(100%); } }
+@keyframes home-cyber-lines { 50% { transform: scaleX(1); opacity: 1; } }
+@keyframes home-cyber-particle {
+  50% { opacity: .55; }
+  100% { transform: translate(calc(var(--px) * 24px), calc(var(--py) * 24px)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-cyber__face, .home-cyber__effects * { transition: none; }
+}

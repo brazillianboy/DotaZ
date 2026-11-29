@@ -1,405 +1,169 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, useTransition, type FormEvent, type PointerEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
-import MatchPreviewCard from '../components/MatchPreviewCard'
-import { validateMatchId } from '../lib/opendota'
+import CyberCard from '../components/home/CyberCard'
+import GradientButton from '../components/home/GradientButton'
+import HeroAtmosphere, { useHeroEffects } from '../components/home/HeroAtmosphere'
+import HeroMark from '../components/home/HeroMark'
+import SpecularButton from '../components/home/react-bits/SpecularButton'
 import { useI18n } from '../i18n/I18nContext'
 import { matchIdErrorText, type MatchIdErrorCode } from '../i18n/errors'
-import type { TranslationKey } from '../i18n/translations'
+import { validateMatchId } from '../lib/opendota'
 
-/* Иконки раздела возможностей (inline SVG). */
-function IconBars() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-      <rect x="3" y="12" width="4" height="9" rx="1.5" fill="currentColor" />
-      <rect x="10" y="7" width="4" height="14" rx="1.5" fill="currentColor" />
-      <rect x="17" y="3" width="4" height="18" rx="1.5" fill="currentColor" />
-    </svg>
-  )
+const features = [
+  { key: 'analytics', path: 'M4 19V5m0 14h16M8 15v-3m4 3V8m4 7V5' },
+  { key: 'lane', path: 'M12 3v3m0 12v3M3 12h3m12 0h3M12 6a6 6 0 1 0 0 12 6 6 0 0 0 0-12Zm0 4a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z' },
+  { key: 'heroes', path: 'M12 6c-3-2-6-2-9-1v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1Zm0 0v14', to: '/heroes' },
+  { key: 'history', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4v5l4 2', to: '/history' },
+  { key: 'languages', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-4 4-4 14 0 18m0-18c4 4 4 14 0 18' },
+] as const
+
+const steps = ['step1', 'step2', 'step3', 'step4'] as const
+
+function trackHero(event: PointerEvent<HTMLElement>) {
+  if (event.pointerType !== 'mouse') return
+  const { currentTarget, clientX, clientY } = event
+  const rect = currentTarget.getBoundingClientRect()
+  const x = (clientX - rect.left) / rect.width
+  const y = (clientY - rect.top) / rect.height
+  currentTarget.style.setProperty('--stage-x', x * 100 + '%')
+  currentTarget.style.setProperty('--stage-y', y * 100 + '%')
+  currentTarget.style.setProperty('--mark-rx', (0.5 - y) * 12 + 'deg')
+  currentTarget.style.setProperty('--mark-ry', (x - 0.5) * 16 + 'deg')
 }
 
-function IconUsers() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-      <circle cx="9" cy="8" r="3.4" fill="currentColor" />
-      <circle cx="17" cy="9" r="2.6" fill="currentColor" opacity="0.75" />
-      <path d="M3 19c0-3.2 2.7-5.2 6-5.2s6 2 6 5.2z" fill="currentColor" />
-      <path d="M15.4 13.8c2.7 0 5 1.7 5 4.4v1.3h-4.3c.1-2-.6-3.9-1.9-5.2z" fill="currentColor" opacity="0.75" />
-    </svg>
-  )
+function resetHero(event: PointerEvent<HTMLElement>) {
+  const { style } = event.currentTarget
+  for (const name of ['--stage-x', '--stage-y', '--mark-rx', '--mark-ry']) style.removeProperty(name)
 }
-
-function IconTarget() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="8.6" stroke="currentColor" strokeWidth="1.8" fill="none" />
-      <circle cx="12" cy="12" r="3.4" fill="currentColor" />
-      <path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
-    </svg>
-  )
-}
-
-function IconBook() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-      <path d="M4 5c2.6-.8 5.3-.8 8 0v14c-2.7-.8-5.4-.8-8 0z" fill="currentColor" />
-      <path d="M20 5c-2.6-.8-5.3-.8-8 0v14c2.7-.8 5.4-.8 8 0z" fill="currentColor" opacity="0.65" />
-    </svg>
-  )
-}
-
-function IconClock() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="8.6" stroke="currentColor" strokeWidth="1.8" fill="none" />
-      <path d="M12 7v5.4l3.6 2.2" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" />
-    </svg>
-  )
-}
-
-function IconGlobe() {
-  return (
-    <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true" focusable="false">
-      <circle cx="12" cy="12" r="8.6" stroke="currentColor" strokeWidth="1.8" fill="none" />
-      <path
-        d="M3.4 12h17.2M12 3.4c2.6 2.6 2.6 14.6 0 17.2M12 3.4c-2.6 2.6-2.6 14.6 0 17.2"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        fill="none"
-      />
-    </svg>
-  )
-}
-
-/* Планируемые возможности платформы: секция описывает планы, а не текущий функционал. */
-interface FeatureEntry {
-  icon: ReactNode
-  titleKey: TranslationKey
-  textKey: TranslationKey
-}
-
-const FEATURE_KEYS: FeatureEntry[] = [
-  {
-    icon: <IconBars />,
-    titleKey: 'home.feature.analytics.title',
-    textKey: 'home.feature.analytics.text',
-  },
-  { icon: <IconUsers />, titleKey: 'home.feature.meta.title', textKey: 'home.feature.meta.text' },
-  { icon: <IconTarget />, titleKey: 'home.feature.lane.title', textKey: 'home.feature.lane.text' },
-  {
-    icon: <IconBook />,
-    titleKey: 'home.feature.averages.title',
-    textKey: 'home.feature.averages.text',
-  },
-  {
-    icon: <IconClock />,
-    titleKey: 'home.feature.history.title',
-    textKey: 'home.feature.history.text',
-  },
-  {
-    icon: <IconGlobe />,
-    titleKey: 'home.feature.languages.title',
-    textKey: 'home.feature.languages.text',
-  },
-]
 
 export default function HomePage() {
   const navigate = useNavigate()
   const { t } = useI18n()
-  const [matchIdValue, setMatchIdValue] = useState('')
+  const [matchId, setMatchId] = useState('')
   const [matchIdError, setMatchIdError] = useState<MatchIdErrorCode | null>(null)
+  const [isPending, startTransition] = useTransition()
+  const animated = useHeroEffects()
 
-  /**
-   * Отправка формы (Task 5): валидация ID и переход на страницу матча,
-   * которая выполняет запрос к OpenDota. Невалидный ID запрос не запускает.
-   */
   function handleMatchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const result = validateMatchId(matchIdValue)
+    if (isPending) return
+    const result = validateMatchId(matchId)
     if (!result.ok) {
       setMatchIdError(result.code)
       return
     }
     setMatchIdError(null)
-    navigate(`/matches/${result.value}`)
+    startTransition(() => { void navigate('/matches/' + result.value) })
   }
 
   return (
     <div className="home">
-      {/* ---------- SECTION A: Hero ---------- */}
-      <section className="hero">
-        {/* Арт-плейсхолдер: оригинальная абстрактная SVG-композиция
-            (public/assets/hero-art-placeholder.svg). Защищённые ассеты Dota 2
-            не использованы; заменяется согласованным артом по решению владельца. */}
-        <div className="hero__art" aria-hidden="true" />
-        <div className="hero__veil" aria-hidden="true" />
-
-        <div className="container hero__inner">
-          <div className="hero__content">
-            <h1 className="hero__title">
-              {t('home.titlePrefix')} <span className="accent">DotaZ</span>
+      <section className="home-hero" aria-labelledby="home-title" onPointerMove={animated ? trackHero : undefined} onPointerLeave={animated ? resetHero : undefined}>
+        <HeroAtmosphere animated={animated} />
+        <div className="container home-hero__inner">
+          <div className="home-hero__copy">
+            <h1 id="home-title">
+              {t('home.title')} <span>{t('home.titleAccent')}</span>
             </h1>
-            <p className="hero__lead">{t('home.lead')}</p>
-
-            <form
-              className="match-form"
-              aria-label={t('home.formLabel')}
-              onSubmit={handleMatchSubmit}
-              noValidate
-            >
-              <div className="match-form__row">
-                <div className="match-input">
-                  <span className="match-input__icon" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
-                      <rect x="3" y="3" width="18" height="18" rx="5" fill="#c2242c" />
-                      <path d="M8 7h8l-4.6 5.6H13L7.5 18l2.2-5.4H7z" fill="#ffffff" />
-                    </svg>
-                  </span>
-                  <input
-                    className="match-input__field"
-                    type="text"
-                    inputMode="numeric"
-                    autoComplete="off"
-                    placeholder={t('home.inputPlaceholder')}
-                    aria-label={t('home.inputLabel')}
-                    aria-describedby="match-form-notice"
-                    aria-invalid={matchIdError ? true : undefined}
-                    value={matchIdValue}
-                    onChange={(event) => {
-                      setMatchIdValue(event.target.value)
-                      if (matchIdError) {
-                        setMatchIdError(null)
-                      }
-                    }}
-                  />
-                </div>
-                <button type="submit" className="btn btn--primary btn--lg match-form__submit">
-                  {t('home.submit')}
-                  <span aria-hidden="true"> →</span>
-                </button>
-              </div>
-
-              {matchIdError !== null && (
-                <p className="auth-alert auth-alert--error match-form__error" role="alert">
-                  {matchIdErrorText(t, matchIdError)}
-                </p>
-              )}
-
-              <div className="match-form__meta">
-                <span className="match-form__help">
-                  <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
-                    <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="1.6" fill="none" />
-                    <path
-                      d="M9.6 9.3a2.5 2.5 0 1 1 3.4 2.4c-.8.3-1 1-1 1.8"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      fill="none"
-                      strokeLinecap="round"
-                    />
-                    <circle cx="12" cy="16.6" r="1" fill="currentColor" />
+            <p className="home-hero__lead">{t('home.lead')}</p>
+            <form className="home-form" aria-label={t('home.formLabel')} onSubmit={handleMatchSubmit} noValidate>
+              <div className="home-form__row">
+                <label className="home-form__input">
+                  <span className="visually-hidden">{t('home.inputLabel')}</span>
+                  <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                    <path d="m10 13 4-4m-4-2 3-3a4 4 0 0 1 6 6l-3 3m-2 4-3 3a4 4 0 0 1-6-6l3-3" />
                   </svg>
-                  {t('home.howToFindTitle')}
-                </span>
-                <span className="match-form__example">
-                  {t('home.howToFindExample')} <span className="accent">9007760151</span>
-                </span>
+                  <input
+                    type="text" inputMode="numeric" autoComplete="off" value={matchId}
+                    placeholder={t('home.inputPlaceholder')}
+                    aria-invalid={matchIdError ? true : undefined}
+                    aria-describedby={matchIdError ? 'home-match-error home-match-help' : 'home-match-help'}
+                    disabled={isPending}
+                    onChange={(event) => { setMatchId(event.target.value); setMatchIdError(null) }}
+                  />
+                </label>
+                <GradientButton type="submit" loading={isPending}>
+                  {t(isPending ? 'home.submitting' : 'home.submit')}
+                </GradientButton>
               </div>
-
-              <p className="match-form__notice" id="match-form-notice">
-                {t('home.howToFindText')}
-              </p>
+              {matchIdError && <p className="home-form__error" id="home-match-error" role="alert">{matchIdErrorText(t, matchIdError)}</p>}
+              {isPending && <span className="visually-hidden" role="status">{t('home.submitting')}</span>}
             </form>
+            <div className="home-hero__actions">
+              <details className="home-form__help">
+                <summary id="home-match-help">{t('home.howToFindTitle')}</summary>
+                <p>{t('home.howToFindText')}</p>
+              </details>
+              <SpecularButton
+                className="home-hero__about" size="sm" radius={9} tint="#6d495f" tintOpacity={0.24}
+                baseColor="#ed5b73" lineColor="#ffe2e9" idleIntensity={0.28} proximity={90}
+                animated={animated}
+                onClick={() => {
+                  const about = document.getElementById('home-about-title')
+                  about?.focus({ preventScroll: true })
+                  about?.scrollIntoView({ behavior: animated ? 'smooth' : 'instant' })
+                }}
+              >
+                {t('nav.about')} <span aria-hidden="true">→</span>
+              </SpecularButton>
+            </div>
           </div>
-
-          <div className="hero__aside">
-            <MatchPreviewCard />
-          </div>
+          <HeroMark />
         </div>
       </section>
 
-      {/* ---------- Ряд возможностей (планируемые функции) ---------- */}
-      <section className="features" aria-labelledby="features-title">
+      <section className="home-section" aria-labelledby="home-features-title">
         <div className="container">
-          <h2 className="section-eyebrow" id="features-title">
-            {t('home.featuresTitle')}
-          </h2>
-          <ul className="features__list">
-            {FEATURE_KEYS.map((feature) => (
-              <li className="feature" key={feature.titleKey}>
-                <span className="feature__icon" aria-hidden="true">
-                  {feature.icon}
-                </span>
-                <div className="feature__body">
-                  <h3 className="feature__title">{t(feature.titleKey)}</h3>
-                  <p className="feature__text">{t(feature.textKey)}</p>
-                </div>
-              </li>
+          <h2 id="home-features-title">{t('home.featuresTitle')} <span>DotaZ</span></h2>
+          <ul className="home-features">
+            {features.map((feature) => (
+              <CyberCard key={feature.key}>
+                <svg className="home-feature-icon" viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d={feature.path} />
+                </svg>
+                <h3>
+                  {'to' in feature ? <Link to={feature.to}>{t(`home.feature.${feature.key}.title`)} <span aria-hidden="true">↗</span></Link> : t(`home.feature.${feature.key}.title`)}
+                </h3>
+                <p>{t(`home.feature.${feature.key}.text`)}</p>
+              </CyberCard>
             ))}
           </ul>
         </div>
       </section>
 
-      {/* ---------- Как это работает? ---------- */}
-      <section className="steps" aria-labelledby="steps-title">
+      <section className="home-section" aria-labelledby="home-steps-title">
         <div className="container">
-          <h2 className="section-title" id="steps-title">
-            {t('home.stepsTitle')}
-          </h2>
-          <ol className="steps__list">
-            <li className="step panel">
-              <div className="step__head">
-                <span className="step__num">1</span>
-                <h3 className="step__title">{t('home.step1.title')}</h3>
-              </div>
-              <p className="step__text">{t('home.step1.text')}</p>
-              <div className="mock mock--input" aria-hidden="true">
-                <span className="mock__mark">
-                  <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
-                    <rect x="3" y="3" width="18" height="18" rx="5" fill="#c2242c" />
-                    <path d="M8 7h8l-4.6 5.6H13L7.5 18l2.2-5.4H7z" fill="#ffffff" />
-                  </svg>
-                </span>
-                <span className="mock__value">9007760151</span>
-              </div>
-            </li>
-
-            <li className="steps__arrow" aria-hidden="true">
-              →
-            </li>
-
-            <li className="step panel">
-              <div className="step__head">
-                <span className="step__num">2</span>
-                <h3 className="step__title">{t('home.step2.title')}</h3>
-              </div>
-              <p className="step__text">{t('home.step2.text')}</p>
-              <div className="mock mock--analyze" aria-hidden="true">
-                <span className="mock__search">
-                  <svg viewBox="0 0 24 24" width="18" height="18" focusable="false">
-                    <circle cx="10.5" cy="10.5" r="6.2" stroke="#ef3038" strokeWidth="2" fill="none" />
-                    <path d="M15.2 15.2L20 20" stroke="#ef3038" strokeWidth="2" strokeLinecap="round" />
-                  </svg>
-                </span>
-                <span className="mock__bar">
-                  <span className="mock__bar-fill" />
-                </span>
-              </div>
-            </li>
-
-            <li className="steps__arrow" aria-hidden="true">
-              →
-            </li>
-
-            <li className="step panel">
-              <div className="step__head">
-                <span className="step__num">3</span>
-                <h3 className="step__title">{t('home.step3.title')}</h3>
-              </div>
-              <p className="step__text">{t('home.step3.text')}</p>
-              <div className="mock mock--result" aria-hidden="true">
-                <span className="mock__avatar">
-                  <svg viewBox="0 0 32 32" width="32" height="32" focusable="false">
-                    <defs>
-                      <linearGradient id="mockAv" x1="0" y1="0" x2="1" y2="1">
-                        <stop offset="0%" stop-color="#5b2330" />
-                        <stop offset="100%" stop-color="#1a2432" />
-                      </linearGradient>
-                    </defs>
-                    <rect x="1" y="1" width="30" height="30" rx="7" fill="url(#mockAv)" />
-                    <circle cx="16" cy="13" r="5" fill="#aebbd0" />
-                    <path d="M6 29c1-5.4 5-8 10-8s9 2.6 10 8z" fill="#aebbd0" opacity="0.8" />
-                  </svg>
-                </span>
-                <span className="mock__lines">
-                  <span className="mock__line" />
-                  <span className="mock__line mock__line--mid" />
-                  <span className="mock__line mock__line--short" />
-                </span>
-                <span className="mock__alert">!</span>
-              </div>
-            </li>
-
-            <li className="steps__arrow" aria-hidden="true">
-              →
-            </li>
-
-            <li className="step panel">
-              <div className="step__head">
-                <span className="step__num">4</span>
-                <h3 className="step__title">{t('home.step4.title')}</h3>
-              </div>
-              <p className="step__text">{t('home.step4.text')}</p>
-              <div className="mock mock--growth" aria-hidden="true">
-                <svg viewBox="0 0 120 48" width="120" height="48" focusable="false">
-                  <polyline
-                    points="6,42 32,30 54,34 82,16 112,8"
-                    fill="none"
-                    stroke="#2fd06b"
-                    strokeWidth="3"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                  <path d="M96 6h18v18" fill="none" stroke="#2fd06b" strokeWidth="3" strokeLinecap="round" />
-                </svg>
-              </div>
-            </li>
+          <h2 id="home-steps-title">{t('home.stepsTitle')}</h2>
+          <ol className="home-steps">
+            {steps.map((step, index) => (
+              <li key={step}>
+                <span aria-hidden="true">{index + 1}</span>
+                <div>
+                  <h3>{t(`home.${step}.title`)}</h3>
+                  <p>{t(`home.${step}.text`)}</p>
+                </div>
+              </li>
+            ))}
           </ol>
         </div>
       </section>
 
-      {/* ---------- Нижние карточки-разделы ---------- */}
-      <section className="guide" aria-label={t('home.guideLabel')}>
-        <div className="container">
-          <ul className="guide__list">
-            <li className="guide-card guide-card--blue">
-              <Link className="guide-card__link" to="/heroes">
-                <div className="guide-card__body">
-                  <h3 className="guide-card__title">{t('home.guide.heroes.title')}</h3>
-                  <p className="guide-card__text">{t('home.guide.heroes.text')}</p>
-                </div>
-                <span className="guide-card__arrow" aria-hidden="true">
-                  ›
-                </span>
-              </Link>
-            </li>
-
-            <li className="guide-card guide-card--red">
-              <article className="guide-card__static">
-                <div className="guide-card__body">
-                  <h3 className="guide-card__title">
-                    {t('home.guide.meta.title')}{' '}
-                    <span className="badge badge--warn">{t('home.soon')}</span>
-                  </h3>
-                  <p className="guide-card__text">{t('home.guide.meta.text')}</p>
-                  <p className="guide-card__note">{t('home.guide.meta.note')}</p>
-                </div>
-              </article>
-            </li>
-
-            <li className="guide-card guide-card--crimson">
-              <Link className="guide-card__link" to="/matches/9007760151">
-                <div className="guide-card__body">
-                  <h3 className="guide-card__title">{t('home.guide.example.title')}</h3>
-                  <p className="guide-card__text">{t('home.guide.example.text')}</p>
-                </div>
-                <span className="guide-card__arrow" aria-hidden="true">
-                  ›
-                </span>
-              </Link>
-            </li>
-
-            <li className="guide-card guide-card--green">
-              <Link className="guide-card__link" to="/history">
-                <div className="guide-card__body">
-                  <h3 className="guide-card__title">{t('home.guide.history.title')}</h3>
-                  <p className="guide-card__text">{t('home.guide.history.text')}</p>
-                </div>
-                <span className="guide-card__arrow" aria-hidden="true">
-                  ›
-                </span>
-              </Link>
-            </li>
-          </ul>
+      <section className="home-about" aria-labelledby="home-about-title">
+        <div className="container home-about__inner">
+          <div className="home-about__brand">
+            <img src="/favicon.svg" width="38" height="38" alt="" />
+            <strong>Dota<span>Z</span></strong>
+          </div>
+          <div>
+            <h2 id="home-about-title" tabIndex={-1}>{t('home.about.title')}</h2>
+            <p>{t('home.about.description')}</p>
+            <p className="home-about__year">{t('home.about.year')}</p>
+          </div>
+          <a href="https://www.opendota.com/" className="home-about__source">
+            <span>{t('home.about.source')}</span>
+            <strong>OpenDota API <span aria-hidden="true">↗</span></strong>
+          </a>
         </div>
       </section>
     </div>

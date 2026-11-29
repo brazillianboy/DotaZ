@@ -11,6 +11,7 @@ import { useI18n } from '../i18n/I18nContext'
 export default function AppLayout() {
   const { pathname } = useLocation()
   const { t } = useI18n()
+  const isHome = pathname === '/'
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -25,12 +26,17 @@ export default function AppLayout() {
       <main id="main" className="app-main">
         <Outlet />
       </main>
-      <footer className="site-footer">
+      <footer className={isHome ? 'site-footer site-footer--home' : 'site-footer'}>
         <div className="container site-footer__inner">
           <span className="site-footer__brand">
             Dota<span className="brand__accent">Z</span>
           </span>
-          <p className="site-footer__note">{t('footer.note')}</p>
+          {isHome ? (
+            <>
+              <a href="https://www.opendota.com/">OpenDota API</a>
+              <small>© 2026 DotaZ</small>
+            </>
+          ) : <p className="site-footer__note">{t('footer.note')}</p>}
         </div>
       </footer>
     </div>
