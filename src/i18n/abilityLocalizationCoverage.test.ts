@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { HERO_CATALOG } from '../lib/heroCatalog'
+
 import {
   ABILITY_DESCRIPTIONS_RU,
   ABILITY_NAMES_RU,
@@ -17,37 +19,17 @@ import {
 /**
  * Аудит русской локализации способностей (Task 19).
  *
- * Проверяется не «красивость» текста, а целостность данных и непрерывность покрытия:
- *  - словари корректны по форме (нет пустых значений, служебный `_meta` не переводится);
- *  - полные (bounded) наборы действительно полные — типы способностей 16 из 16;
- *  - репортнутый дефект Ancient Apparition остаётся закрытым;
- *  - покрытие не падает ниже зафиксированного уровня: если кто-то удалит перевод,
- *    тест упадёт, а не «тихо» уменьшит локализацию.
- *
- * Числа исходных строк — документальный baseline из
- * `node scripts/audit-ability-localization.mjs` (2026-11-10): 127 героев,
- * 784 способности с именем, 753 описания в источнике, 996 талантов,
- * 18 активных фасетов (ещё 321 помечен провайдером как deprecated),
- * 2819 подписей свойств, 20 уникальных значений типов.
+ * Форма словарей и минимальное покрытие после завершения Task 19L.
+ * Минимумы учитывают все ключи словарей, в том числе сохранённые ключи
+ * из прежних версий OpenDota. Текущее покрытие по каждому герою сверяет
+ * скрипт scripts/audit-ability-localization.mjs.
  */
 
-const SOURCE = {
-  heroes: 127,
-  abilitiesWithName: 784,
-  abilitiesWithSourceDescription: 753,
-  talents: 996,
-  activeFacets: 18,
-  propertyLabels: 2819,
-  typeLabels: 20,
-} as const
-
-/** Зафиксированный минимум покрытия (растёт вместе со словарями, но не падает). */
 const COVERAGE_FLOOR = {
-  abilityNames: 70,
-  abilityDescriptions: 70,
-  talents: 159,
-  propertyLabels: 479,
-  typeLabels: 19,
+  abilityNames: 787,
+  abilityDescriptions: 756,
+  talents: 1044,
+  propertyLabels: 2915,
   facetTitles: 18,
   facetDescriptions: 18,
 } as const
@@ -128,7 +110,6 @@ describe('полнота ограниченных наборов', () => {
     const keys = Object.keys(TYPE_LABELS_RU).filter((key) => key !== DICTIONARY_META_KEY)
     expect(keys).toHaveLength(19)
     expect(keys).toContain('Yes')
-    expect(keys.length).toBeLessThan(SOURCE.typeLabels)
   })
 
   it('значения типов, приходящие массивом, тоже переведены', () => {
@@ -195,16 +176,8 @@ describe('покрытие не опускается ниже зафиксиро
     expect(size(FACET_DESCRIPTIONS_RU)).toBeGreaterThanOrEqual(COVERAGE_FLOOR.facetDescriptions)
   })
 
-  it('покрытие не превышает число исходных строк провайдера', () => {
-    expect(size(ABILITY_NAMES_RU)).toBeLessThanOrEqual(SOURCE.abilitiesWithName)
-    expect(size(ABILITY_DESCRIPTIONS_RU)).toBeLessThanOrEqual(SOURCE.abilitiesWithSourceDescription)
-    expect(size(TALENT_NAMES_RU)).toBeLessThanOrEqual(SOURCE.talents)
-    expect(size(FACET_TITLES_RU)).toBeLessThanOrEqual(SOURCE.activeFacets)
-    expect(size(PROPERTY_LABELS_RU)).toBeLessThanOrEqual(SOURCE.propertyLabels)
-  })
-
   it('слой локализации не менял справочник героев: 127 героев', () => {
-    expect(SOURCE.heroes).toBe(127)
+    expect(Object.keys(HERO_CATALOG)).toHaveLength(127)
   })
 })
 
