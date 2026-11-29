@@ -16,6 +16,7 @@ import type {
 } from '../types/match'
 import { buildLaningInterval, LANING_INTERVAL_MINUTES } from './laning'
 import { createEmptyNormalizedMatch } from './normalizeMatch'
+import { readTimeline } from './matchTimeline'
 import { inspectDetailedData } from './replayParsing'
 
 /**
@@ -183,6 +184,7 @@ export function buildMatchSnapshot(match: NormalizedMatch, requestedId: string):
   return {
     snapshot_version: MATCH_REPORT_SNAPSHOT_VERSION,
     match: {
+      ...(match.timeline && { timeline: structuredClone(match.timeline) }),
       match_id: match.match_id,
       duration: match.duration,
       radiant_win: match.radiant_win,
@@ -981,6 +983,7 @@ function parseNormalizedMatch(value: unknown): Parse<NormalizedMatch> {
   return {
     ok: true,
     value: {
+      ...(isRecord(value.timeline) && { timeline: readTimeline(value.timeline) }),
       match_id: matchId.value,
       duration: duration.value,
       radiant_win: radiantWin as boolean | null,

@@ -159,6 +159,7 @@ export interface NormalizedPlayer {
 
 /** Нормализованный матч. */
 export interface NormalizedMatch {
+  timeline?: import('../lib/matchTimeline').TimelineData
   /**
    * ID матча в виде десятичной строки (без потери точности для больших значений).
    * `null`, если значение отсутствует или не может быть представлено точно.

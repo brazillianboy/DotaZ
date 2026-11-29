@@ -33,7 +33,7 @@ export function needsVisualizationMetadata(match: NormalizedMatch): boolean {
     match.barracks_status_dire !== null ||
     (match.buildingKills !== null && match.buildingKills.length > 0)
   const hasInventory = match.players.some((player) => player.inventory_ids !== null)
-  return !(hasAbilities && hasBuildings && hasInventory)
+  return !match.timeline || !(hasAbilities && hasBuildings && hasInventory)
 }
 
 function mergePlayer(
@@ -64,6 +64,7 @@ export function mergeVisualizationMetadata(
   const fetchedBySlot = new Map(fetched.players.map((player) => [player.player_slot, player]))
   return {
     ...stored,
+    timeline: stored.timeline ?? fetched.timeline,
     tower_status_radiant: stored.tower_status_radiant ?? fetched.tower_status_radiant,
     tower_status_dire: stored.tower_status_dire ?? fetched.tower_status_dire,
     barracks_status_radiant: stored.barracks_status_radiant ?? fetched.barracks_status_radiant,
@@ -89,7 +90,7 @@ export interface EnrichmentDeps {
 }
 
 /** Кэш загрузок по ID матча: повторные обращения не создают новых запросов. */
-const enrichmentCache = new Map<string, Promise<NormalizedMatch | null>>()
+const enrichmentCache = new Map<string, { request: Promise<NormalizedMatch | null>; signal?: AbortSignal }>()
 
 /** Сброс кэша обогащения (тесты и повторная попытка после сбоя). */
 export function clearEnrichmentCache(): void {
@@ -106,8 +107,8 @@ function isAborted(signal: AbortSignal | undefined): boolean {
 
 function loadFetchedMatch(deps: EnrichmentDeps): Promise<NormalizedMatch | null> {
   const cached = enrichmentCache.get(deps.matchId)
-  if (cached !== undefined) {
-    return cached
+  if (cached !== undefined && !cached.signal?.aborted) {
+    return cached.request
   }
   const request = (async () => {
     const result = await deps.fetchMatch(deps.matchId, deps.signal)
@@ -119,7 +120,18 @@ function loadFetchedMatch(deps: EnrichmentDeps): Promise<NormalizedMatch | null>
     // ответ другого матча не должен попасть в отображение ни при каких условиях.
     return normalized
   })()
-  enrichmentCache.set(deps.matchId, request)
+  if (enrichmentCache.size >= 8) {
+    const oldest = enrichmentCache.keys().next().value
+    if (oldest !== undefined) enrichmentCache.delete(oldest)
+  }
+  enrichmentCache.set(deps.matchId, { request, signal: deps.signal })
+  const forget = () => {
+    if (enrichmentCache.get(deps.matchId)?.request === request) enrichmentCache.delete(deps.matchId)
+  }
+  void request.then(match => {
+    if (match?.match_id !== deps.matchId) forget()
+    else if (enrichmentCache.get(deps.matchId)?.request === request) enrichmentCache.set(deps.matchId, { request })
+  }, forget)
   return request
 }
 

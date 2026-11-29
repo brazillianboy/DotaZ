@@ -1,4 +1,5 @@
 import { buildLaningStageData, collectPurchaseLog } from './laning'
+import { readTimeline } from './matchTimeline'
 import type {
   BuildingKillEvent,
   NormalizedMatch,
@@ -313,6 +314,7 @@ export function normalizeMatch(raw: unknown): NormalizedMatch {
   }
 
   return {
+    ...(raw.match_id != null ? { timeline: readTimeline(raw) } : {}),
     match_id: normalizeMatchId(raw.match_id),
     duration: normalizeDuration(raw.duration),
     radiant_win: typeof raw.radiant_win === 'boolean' ? raw.radiant_win : null,

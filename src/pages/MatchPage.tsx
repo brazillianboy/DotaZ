@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
 import AbilityBuild from '../components/AbilityBuild'
+import MatchTimeline from '../components/MatchTimeline'
 import AnalysisReport from '../components/AnalysisReport'
 import BuildingsMap from '../components/BuildingsMap'
 import LaneReport from '../components/LaneReport'
@@ -372,6 +373,7 @@ export default function MatchPage() {
               onSelect={setSelectedSlot}
             />
 
+            <MatchTimeline key={state.view.matchId} match={enrichedMatch ?? state.view.match} />
             <BuildingsMap match={enrichedMatch ?? state.view.match} />
 
             <AbilityBuild
