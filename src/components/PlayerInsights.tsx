@@ -36,8 +36,12 @@ export default function PlayerInsights({ player, patch, snapshot }: PlayerInsigh
     const small = finding.params.small === 1
     const params = {
       ...finding.params,
+      range:
+        finding.params.p25 === undefined || finding.params.p75 === undefined
+          ? ''
+          : t('insights.range', { p25: finding.params.p25, p75: finding.params.p75 }),
       sample: small
-        ? t('insights.smallSample')
+        ? t('insights.smallSample', { sample: finding.params.sample ?? '' })
         : t('insights.sample', { sample: finding.params.sample ?? '' }),
     }
     const source =
@@ -91,7 +95,9 @@ export default function PlayerInsights({ player, patch, snapshot }: PlayerInsigh
         </p>
       ) : (
         <>
-          <p className="stub__hint">{t('insights.lead')}</p>
+          <p className="stub__hint">
+            {t('insights.lead', { interval: player?.laning.interval.label ?? '' })}
+          </p>
 
           {!insights.benchmarkUsed && (
             <p className="stub__hint" role="status">
@@ -109,15 +115,6 @@ export default function PlayerInsights({ player, patch, snapshot }: PlayerInsigh
             <p className="stub__hint">{t('insights.hidden', { count: insights.hiddenCount })}</p>
           )}
 
-          <details className="technical-details">
-            <summary>{t('common.technicalDetails')}</summary>
-            <p className="stub__hint">
-              {t('insights.method', {
-                version: insights.rulesVersion,
-                benchmark: insights.benchmarkPatch ?? t('common.noData'),
-              })}
-            </p>
-          </details>
         </>
       )}
     </section>

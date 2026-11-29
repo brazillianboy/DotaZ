@@ -53,7 +53,6 @@ export default function ProfileHeader({ steamIdentity, accountId }: ProfileHeade
         <h1 className="profile-header__name">
           {steamIdentity.personaName ?? t('auth.steam.unknownName')}
         </h1>
-        <p className="profile-header__hint">{t('profile.verifiedHint')}</p>
 
         <dl className="profile-header__ids">
           <div className="profile-header__id">
@@ -73,8 +72,6 @@ export default function ProfileHeader({ steamIdentity, accountId }: ProfileHeade
             </dd>
           </div>
         </dl>
-
-        <p className="profile-header__note">{t('profile.accountIdHint')}</p>
 
         {steamIdentity.profileUrl !== null && (
           <a

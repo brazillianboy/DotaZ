@@ -99,7 +99,7 @@ describe('MatchHeader — шапка матча', () => {
     expect(html).toContain('All Draft')
     expect(html).toContain('EUROPE')
     expect(html).toContain('OpenDota')
-    expect(html).toContain('Счёт из подтверждённых полей OpenDota.')
+    expect(html).not.toContain('Счёт из подтверждённых полей OpenDota.')
   })
 
   it('не выдумывает победителя и счёт при отсутствии данных', () => {
@@ -440,7 +440,7 @@ describe('BuildingsMap — карта зданий', () => {
     expect(html).toContain('buildings-table')
     expect(html).toContain('База')
     expect(html).toContain('data-building-state="destroyed"')
-    expect(html).toContain('Технические подробности')
+    expect(html).toContain('Список зданий')
     // Схема линий больше не рисуется: фон — изображение владельца.
     expect(html).not.toContain('map-jungle--north')
     expect(html).not.toContain('map-river')

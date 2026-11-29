@@ -215,7 +215,56 @@ describe('buildPlayerInsights — события и отсутствующие �
       benchmark: snapshot(),
     })
     expect(result.status).toBe('ready')
+    expect(result.benchmarkUsed).toBe(false)
+    expect(result.benchmarkPatch).toBeNull()
     expect(result.findings.some((item) => item.evidenceType === 'benchmark-deviation')).toBe(false)
+  })
+
+  it('использует доступный XP без LH, золота и журналов событий', () => {
+    const result = buildPlayerInsights({
+      player: player({}, {
+        lh_t: undefined,
+        gold_t: undefined,
+        xp_t: timeline(5000),
+        deaths_log: undefined,
+        kills_log: undefined,
+      }),
+      patchId: 60,
+      benchmark: snapshot(),
+    })
+    expect(result.benchmarkUsed).toBe(true)
+    expect(result.findings).toMatchObject([
+      { category: 'xp', evidenceType: 'benchmark-deviation', evidence: { actual: 5000 } },
+    ])
+  })
+
+  it('не подменяет отсутствующий норматив героя или линии соседним бакетом', () => {
+    for (const identity of [
+      { hero_id: 1 },
+      { lane: 1, lane_role: 3 },
+      { lane: 1, lane_role: 5 },
+      { lane: 1, lane_role: null },
+    ]) {
+      const result = buildPlayerInsights({
+        player: player(identity, { lh_t: timeline(80) }),
+        patchId: 60,
+        benchmark: snapshot(),
+      })
+      expect(result.benchmarkUsed).toBe(false)
+      expect(result.findings).toEqual([])
+    }
+  })
+
+  it('не объявляет сравнение доступным при выборке меньше порога', () => {
+    const sparse = snapshot()
+    sparse.buckets[0].metrics.lastHits.n = 49
+    const result = buildPlayerInsights({
+      player: player({}, { lh_t: timeline(80), gold_t: undefined, xp_t: undefined }),
+      patchId: 60,
+      benchmark: sparse,
+    })
+    expect(result.benchmarkUsed).toBe(false)
+    expect(result.findings).toEqual([])
   })
 
   it('неизвестная линия и чужой патч не дают статистических сравнений', () => {
@@ -258,6 +307,9 @@ describe('buildPlayerInsights — события и отсутствующие �
     const finding = result.findings.find((item) => item.category === 'last-hits')
     expect(finding?.severity).toBe('info')
     expect(finding?.params.small).toBe(1)
+    expect(finding?.evidence.benchmarkMedian).toBe(110)
+    expect(finding?.evidence.benchmarkP25).toBeUndefined()
+    expect(finding?.evidence.benchmarkP75).toBeUndefined()
   })
 
   it('нет данных ранней стадии и null-игрок — статус no-data', () => {

@@ -75,28 +75,29 @@ describe('Шаблоны наблюдений известных правил', 
     expect(isKnownRule('laning.unknown_rule')).toBe(false)
   })
 
-  it('русские шаблоны совпадают с текстом, который формирует движок правил', () => {
+  it('русские тексты сохраняют числовые подтверждения', () => {
     for (const ruleId of Object.values(ANALYSIS_RULE_IDS)) {
       const observation = observationByRule(ruleId)
       const localized = localizeObservation(observation, 'ru')
-      expect(localized.text, ruleId).toBe(observation.text)
       expect(localized.localized, ruleId).toBe(true)
+      for (const item of observation.evidence) {
+        expect(localized.text, ruleId).toContain(String(item.value))
+      }
     }
   })
 })
 
 describe('Локализация наблюдений', () => {
-  it('сохраняет русский текст сохранённого наблюдения без изменений', () => {
+  it('показывает русский текст без имени поля OpenDota', () => {
     const observation = observationByRule(ANALYSIS_RULE_IDS.lastHitsAt15)
-    expect(localizeObservation(observation, 'ru').text).toBe('Добивания к 15:00 (lh_t[15]) — 86.')
+    expect(localizeObservation(observation, 'ru').text).toBe('Добивания к 15:00 — 86.')
   })
 
   it('переводит известное правило на английский, сохраняя значения', () => {
     const observation = observationByRule(ANALYSIS_RULE_IDS.lastHitsAt15)
     const localized = localizeObservation(observation, 'en')
     expect(localized.localized).toBe(true)
-    expect(localized.text).toBe('Last hits at 15:00 (lh_t[15]) — 86.')
-    expect(localized.text).toContain('lh_t[15]')
+    expect(localized.text).toBe('Last hits at 15:00 — 86.')
   })
 
   it('переводит K/D/A, используя значения из подтверждений', () => {

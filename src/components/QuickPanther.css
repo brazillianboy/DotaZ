@@ -1,0 +1,78 @@
+/* From Uiverse.io by Smit-Prajapati - https://uiverse.io/Smit-Prajapati/quick-panther-98
+   MIT License, Copyright (c) Smit-Prajapati (Smit Prajapati)
+
+   Copyright (c) 2026 Smit-Prajapati (Smit Prajapati)
+
+   Permission is hereby granted, free of charge, to any person obtaining a copy
+   of this software and associated documentation files (the "Software"), to deal
+   in the Software without restriction, including without limitation the rights
+   to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+   copies of the Software, and to permit persons to whom the Software is
+   furnished to do so, subject to the following conditions:
+
+   The above copyright notice and this permission notice shall be included in all
+   copies or substantial portions of the Software.
+
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+   AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+   SOFTWARE. */
+
+.radio-selector--panther .radio-selector__track {
+  flex-direction: column;
+  padding: 3px 5px;
+  border: 1px solid #ffffff14;
+  border-radius: 11px;
+  background: #0f0f16;
+}
+
+.radio-selector--panther .radio-selector__track::before {
+  position: absolute;
+  inset: 3px auto 3px 5px;
+  width: 2px;
+  border-radius: 2px;
+  background: #61304277;
+  content: '';
+}
+
+.radio-selector--panther .radio-selector__option > span {
+  padding: 6px 12px;
+  border-radius: 0 7px 7px 0;
+}
+
+.radio-selector--panther input:checked + span {
+  color: #ffb9c3;
+  background: linear-gradient(90deg, #92304930, transparent 85%);
+}
+
+.radio-selector--panther .radio-selector__track:not([data-aligned]) input:checked + span {
+  box-shadow: inset 2px 0 #ff758d;
+}
+
+.radio-selector--panther .radio-selector__glider {
+  left: 5px;
+  width: 2px;
+  height: var(--selector-height, 0px);
+  transform: translateY(var(--selector-y, 0px));
+  border-radius: 2px;
+  background: linear-gradient(transparent, #ff8298 28% 72%, transparent);
+  box-shadow: 0 0 9px #ff516e9c;
+  transition: transform .42s cubic-bezier(.37, 1.55, .66, .8), height .34s ease;
+}
+
+.radio-selector--panther .radio-selector__glider::after {
+  position: absolute;
+  inset: 0 auto 0 2px;
+  width: 29px;
+  background: radial-gradient(ellipse at left, #ff506138, transparent 72%);
+  content: '';
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio-selector--panther .radio-selector__glider {
+    transition: none;
+  }
+}

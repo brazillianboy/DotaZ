@@ -1,3 +1,5 @@
+import { LANING_INTERVAL_INDEX, LANING_INTERVAL_LABEL, LANING_INTERVAL_MINUTES } from './laning'
+
 /**
  * Нормативы 15-й минуты (Task 16): чистый модуль сравнения.
  *
@@ -146,7 +148,12 @@ export function parseBenchmarkSnapshot(raw: unknown): ParseResult<BenchmarkSnaps
   if (!isRecord(source) || typeof source.name !== 'string' || typeof source.attribution !== 'string') {
     return { ok: false }
   }
-  if (!isRecord(interval) || typeof interval.minutes !== 'number' || typeof interval.label !== 'string') {
+  if (
+    !isRecord(interval) ||
+    interval.minutes !== LANING_INTERVAL_MINUTES ||
+    interval.arrayIndex !== LANING_INTERVAL_INDEX + 1 ||
+    interval.label !== LANING_INTERVAL_LABEL
+  ) {
     return { ok: false }
   }
   if (
@@ -192,7 +199,7 @@ export function parseBenchmarkSnapshot(raw: unknown): ParseResult<BenchmarkSnaps
       patch_id: typeof rawPatchId === 'number' ? rawPatchId : null,
       interval: {
         minutes: interval.minutes,
-        arrayIndex: Number(interval.arrayIndex ?? 0),
+        arrayIndex: interval.arrayIndex,
         label: interval.label,
       },
       thresholds: { full: thresholds.full, medianOnly: thresholds.medianOnly },

@@ -7,7 +7,6 @@
   padding: 40px 0 96px;
   background:
     radial-gradient(90% 60% at 85% 0%, rgba(239, 48, 56, 0.08), transparent 60%),
-    radial-gradient(70% 50% at 8% 8%, rgba(70, 110, 160, 0.1), transparent 65%),
     var(--bg-primary);
 }
 
@@ -24,7 +23,11 @@
   align-items: flex-start;
   gap: 24px;
   padding: 26px 28px;
+  background: radial-gradient(ellipse at 0 0, #76274066, transparent 68%), var(--surface-gradient);
 }
+
+.profile-section__title { text-wrap: balance; }
+.profile-match__stats dd { font-variant-numeric: tabular-nums; }
 
 .profile-header__avatar-wrap {
   flex-shrink: 0;
@@ -58,6 +61,7 @@
 }
 
 .profile-header__name {
+  overflow-wrap: anywhere;
   font-size: clamp(24px, 3vw, 32px);
   font-weight: 800;
   letter-spacing: -0.3px;
@@ -255,8 +259,8 @@
 
 .profile-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 3vw, 24px);
   align-items: start;
 }
 
@@ -275,6 +279,9 @@
   gap: 16px;
   padding: 14px 18px;
 }
+
+.profile-match:hover { border-color: #875568; }
+.profile-stat { border-top-color: #795065; }
 
 .profile-match__main {
   display: flex;

@@ -1,7 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
-import { ANALYSIS_RULES_VERSION } from '../lib/analysisRules'
 import type { ReportSaveState } from '../lib/matchReportFlow'
 import { buildPendingView, type MatchReportView, type ReportDbError } from '../lib/matchReports'
 import { normalizeMatch } from '../lib/normalizeMatch'
@@ -80,20 +79,18 @@ function renderNotice(
 }
 
 describe('ReportPersistenceNotice — состояния сохранения', () => {
-  it('для сохранённого отчёта показывает, что OpenDota не запрашивалась', () => {
+  it('для сохранённого отчёта показывает дату без служебных данных', () => {
     const html = renderNotice(makeSavedView(), { kind: 'stored' })
     expect(html).toContain('Сохранённый отчёт')
-    expect(html).toContain('OpenDota не запрашивалась')
-    expect(html).toContain(`Версия правил анализа: <strong>${ANALYSIS_RULES_VERSION}</strong>`)
-    expect(html).toContain('Источник данных: <strong>OpenDota</strong>')
-    expect(html).toContain('row-1')
+    expect(html).not.toContain('OpenDota не запрашивалась')
+    expect(html).not.toContain('Версия правил анализа')
+    expect(html).not.toContain('row-1')
     expect(html).toContain('2026-10-25 10:00 UTC')
   })
 
   it('для нового отчёта сообщает, что он сохранён', () => {
     const html = renderNotice(makeSavedView(), { kind: 'saved' })
     expect(html).toContain('Новый отчёт сохранён')
-    expect(html).toContain('сохранён в личной истории')
   })
 
   it('для гостевого режима честно сообщает, что отчёт не сохраняется', () => {
@@ -101,7 +98,7 @@ describe('ReportPersistenceNotice — состояния сохранения', 
       loginLink: <a href="/login">Войти в аккаунт</a>,
     })
     expect(html).toContain('Гостевой режим')
-    expect(html).toContain('Отчёт не сохраняется')
+    expect(html).toContain('Войдите в аккаунт, чтобы сохранить отчёт в истории.')
     expect(html).toContain('Войти в аккаунт')
     expect(html).not.toContain('Новый отчёт сохранён')
     expect(html).not.toContain('Отчёт сохранён:')
@@ -112,7 +109,7 @@ describe('ReportPersistenceNotice — состояния сохранения', 
       onRetrySave: () => {},
     })
     expect(html).toContain('Отчёт не сохранён')
-    expect(html).toContain('Отчёт сформирован, но сохранить его не удалось.')
+    expect(html).not.toContain('Supabase')
     expect(html).toContain('Повторить сохранение')
     expect(html).not.toContain('Новый отчёт сохранён')
     expect(html).not.toContain('Отчёт сохранён:')
@@ -134,11 +131,10 @@ describe('ReportPersistenceNotice — состояния сохранения', 
     expect(html).toContain('Длительность матча отсутствует.')
   })
 
-  it('показывает фактическое уведомление о расхождении версий правил', () => {
+  it('служебное расхождение версий не выводится в панели сохранения', () => {
     const html = renderNotice(makeSavedView({ rulesVersion: '0.9.0' }), { kind: 'stored' })
-    expect(html).toContain('Отчёт сохранён с версией правил анализа 0.9.0')
-    expect(html).toContain(`текущая версия правил — ${ANALYSIS_RULES_VERSION}`)
-    expect(html).toContain('без пересчёта')
+    expect(html).toContain('Сохранённый отчёт')
+    expect(html).not.toContain('0.9.0')
   })
 
   it('для незавершённой записи сообщает статус и отсутствие перезаписи', () => {
@@ -147,8 +143,8 @@ describe('ReportPersistenceNotice — состояния сохранения', 
       status: 'pending',
       message: 'В базе уже есть незавершённая запись отчёта (статус: pending).',
     })
-    expect(html).toContain('Незавершённая запись')
-    expect(html).toContain('статус: pending')
+    expect(html).toContain('Отчёт пока не сохранён')
+    expect(html).not.toContain('статус: pending')
     expect(html).not.toContain('Новый отчёт сохранён')
   })
 })
@@ -177,7 +173,7 @@ describe('AnalysisReport — показ сохранённого анализа'
       />,
     )
 
-    expect(html).toContain('Версия правил анализа: 0.9.0')
+    expect(html).not.toContain('Версия правил анализа')
     expect(html).toContain('Сохранённое наблюдение из прошлой версии правил.')
   })
 
@@ -186,7 +182,6 @@ describe('AnalysisReport — показ сохранённого анализа'
     const html = renderToStaticMarkup(
       <AnalysisReport match={view.match} player={view.match.players[0]} />,
     )
-    expect(html).toContain(`Версия правил анализа: ${ANALYSIS_RULES_VERSION}`)
-    expect(html).toContain('Добивания к 15:00 (lh_t[15]) — 86.')
+    expect(html).toContain('Добивания к 15:00 — 86.')
   })
 })

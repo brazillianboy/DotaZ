@@ -55,8 +55,7 @@ describe('HistoryList — карточки сохранённых отчётов
     expect(html).toContain('2026-10-21 09:30 UTC')
     expect(html).toContain('Победа Света')
     expect(html).toContain('Полный отчёт')
-    expect(html).toContain('Источник')
-    expect(html).toContain('1.0.0')
+    expect(html).not.toContain('1.0.0')
   })
 
   it('ведёт на существующий маршрут матча и не показывает внутренний UUID', () => {

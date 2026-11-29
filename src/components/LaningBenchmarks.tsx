@@ -187,17 +187,6 @@ export default function LaningBenchmarks({ player, patch, snapshot }: LaningBenc
             })}
           </p>
           <p className="stub__hint">{t('bench.limitations')}</p>
-          <details className="technical-details">
-            <summary>{t('common.technicalDetails')}</summary>
-            <p className="stub__hint">{snapshot.source.attribution}</p>
-            <p className="stub__hint">
-              {t('bench.methodVersion', {
-                version: snapshot.method_version,
-                full: String(snapshot.thresholds.full),
-                medianOnly: String(snapshot.thresholds.medianOnly),
-              })}
-            </p>
-          </details>
         </>
       )}
     </section>

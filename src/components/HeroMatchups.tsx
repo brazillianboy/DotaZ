@@ -6,6 +6,7 @@ import {
   HERO_MATCHUPS_LIMIT,
   HERO_MATCHUPS_MIN_GAMES,
   rankMatchups,
+  type HeroMatchupSample,
   type MatchupRow,
 } from '../lib/heroMatchups'
 import { heroImageUrl, heroName } from '../lib/heroes'
@@ -13,9 +14,7 @@ import { heroImageUrl, heroName } from '../lib/heroes'
 export type HeroMatchupsState = 'loading' | 'ready' | 'error'
 
 interface HeroMatchupsProps {
-  /** Запрошенный герой: точка отсчёта для винрейта. */
-  heroId: number
-  rows: MatchupRow[] | null
+  sample: HeroMatchupSample | null
   state: HeroMatchupsState
 }
 
@@ -53,7 +52,12 @@ function MatchupList({
   rows: MatchupRow[]
   emptyText: string
 }) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const percent = new Intl.NumberFormat(locale, {
+    style: 'percent',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  })
 
   return (
     <div className="hero-matchups__group">
@@ -76,10 +80,13 @@ function MatchupList({
                 </Link>
                 <span className="hero-matchup__stats">
                   <span className="hero-matchup__winrate">
-                    {t('hero.matchups.winRate', { value: `${row.winRate.toFixed(2)}%` })}
+                    {t('hero.matchups.winRate', { value: percent.format(row.wins / row.games) })}
                   </span>
                   <span className="hero-matchup__games">
                     {t('hero.matchups.games', { count: row.games })}
+                  </span>
+                  <span className="hero-matchup__games">
+                    {t('hero.matchups.wins', { count: row.wins })}
                   </span>
                 </span>
               </li>
@@ -94,15 +101,21 @@ function MatchupList({
 /**
  * Матчапы героя (Task 19): две группы по пять соперников максимум.
  *
- * Показываются только пары с выборкой не меньше 100 матчей; группы не пересекаются,
- * поэтому при нехватке данных одна из них короче. Винрейт — наблюдение по выборке
- * OpenDota, а не «контрпик»: провайдер не сообщает ни патч, ни период наблюдений.
+ * В рейтинге участвуют пары с достаточной выборкой. Если таких пар нет, показываем
+ * самые частые встречи из выборки OpenDota без выводов о сильных и слабых соперниках.
  */
-export default function HeroMatchups({ heroId, rows, state }: HeroMatchupsProps) {
+export default function HeroMatchups({ sample, state }: HeroMatchupsProps) {
   const { t } = useI18n()
 
-  const ranked = rows === null ? null : rankMatchups(rows)
+  const rows = sample?.rows ?? null
+  const ranked = state === 'ready' && rows !== null ? rankMatchups(rows) : null
   const hasAnyQualified = ranked !== null && ranked.qualifiedCount > 0
+  const lowSampleRows =
+    ranked?.qualifiedCount === 0 && rows !== null
+      ? [...rows]
+          .sort((a, b) => b.games - a.games || a.opponentId - b.opponentId)
+          .slice(0, HERO_MATCHUPS_LIMIT)
+      : []
 
   return (
     <section className="lane-report panel" aria-labelledby="hero-matchups-title">
@@ -111,6 +124,9 @@ export default function HeroMatchups({ heroId, rows, state }: HeroMatchupsProps)
       </h2>
       <p className="stub__hint">{t('hero.matchups.lead')}</p>
       <p className="stub__hint">{t('hero.matchups.minGames', { count: HERO_MATCHUPS_MIN_GAMES })}</p>
+      {state === 'ready' && sample !== null && (
+        <p className="stub__hint">{t('hero.matchups.period', { days: sample.days })}</p>
+      )}
 
       {state === 'loading' && (
         <p className="stub__hint" role="status">
@@ -130,10 +146,17 @@ export default function HeroMatchups({ heroId, rows, state }: HeroMatchupsProps)
         </p>
       )}
 
-      {state === 'ready' && ranked !== null && !hasAnyQualified && rows !== null && rows.length > 0 && (
-        <p className="stub__hint" role="status">
-          {t('hero.matchups.insufficient', { count: HERO_MATCHUPS_MIN_GAMES })}
-        </p>
+      {lowSampleRows.length > 0 && (
+        <>
+          <p className="stub__hint">
+            {t('hero.matchups.insufficient', { count: HERO_MATCHUPS_MIN_GAMES })}
+          </p>
+          <MatchupList
+            title={t('hero.matchups.mostPlayed')}
+            rows={lowSampleRows}
+            emptyText={t('hero.matchups.noSample')}
+          />
+        </>
       )}
 
       {state === 'ready' && hasAnyQualified && ranked !== null && (
@@ -146,11 +169,7 @@ export default function HeroMatchups({ heroId, rows, state }: HeroMatchupsProps)
           <MatchupList
             title={t('hero.matchups.weakest')}
             rows={ranked.weakest}
-            emptyText={
-              ranked.weakestLimited
-                ? t('hero.matchups.limited')
-                : t('hero.matchups.noSample')
-            }
+            emptyText={t('hero.matchups.noSample')}
           />
         </div>
       )}
@@ -160,7 +179,7 @@ export default function HeroMatchups({ heroId, rows, state }: HeroMatchupsProps)
       )}
 
       <p className="stub__hint">
-        {t('hero.matchups.source', { hero: heroId, limit: HERO_MATCHUPS_LIMIT })}
+        {t('hero.matchups.source')}
       </p>
     </section>
   )

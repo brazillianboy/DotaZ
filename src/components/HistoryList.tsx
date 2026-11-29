@@ -40,7 +40,7 @@ export function historyResultText(t: Translate, radiantWin: boolean | null): str
  * Список сохранённых личных анализов (Task 12, локализация — Task 13).
  *
  * Карточка показывает ID матча, дату сохранения, результат (если подтверждён),
- * статус отчёта, источник и версию правил. Внутренние UUID строк не выводятся.
+ * статус отчёта.
  * Открытие доступно только для готовых отчётов (`ready`/`partial`): для
  * `pending`/`error` показывается фактическое состояние без действия.
  */
@@ -67,12 +67,12 @@ export default function HistoryList({
           const openable = isOpenableHistoryItem(item)
           return (
             <li className="history-card panel" key={item.id}>
-              <div className="history-card__head">
-                <h3 className="history-card__title">
+              <header className="history-card__head">
+                <h2 className="history-card__title">
                   {t('history.matchTitle', { id: item.matchId })}
-                </h3>
+                </h2>
                 <span className={status.badgeClass}>{statusText}</span>
-              </div>
+              </header>
 
               <dl className="history-card__meta">
                 <div className="history-card__row">
@@ -82,14 +82,6 @@ export default function HistoryList({
                 <div className="history-card__row">
                   <dt>{t('history.resultLabel')}</dt>
                   <dd>{historyResultText(t, item.radiantWin)}</dd>
-                </div>
-                <div className="history-card__row">
-                  <dt>{t('history.sourceLabel')}</dt>
-                  <dd>{item.source}</dd>
-                </div>
-                <div className="history-card__row">
-                  <dt>{t('history.rulesLabel')}</dt>
-                  <dd>{item.rulesVersion ?? t('history.rulesMissing')}</dd>
                 </div>
               </dl>
 

@@ -17,6 +17,8 @@ interface AnalysisReportProps {
    * а сохранённые наблюдения никогда не пересчитываются заново.
    */
   analysis?: PlayerAnalysis | null
+  /** На странице матча рекомендации Task 17 выводятся в PlayerInsights. */
+  hasPlayerInsights?: boolean
 }
 
 /**
@@ -26,7 +28,12 @@ interface AnalysisReportProps {
  * при смене игрока дополнительные запросы к OpenDota не выполняются.
  * Переключение языка не пересчитывает наблюдения — меняется только представление.
  */
-export default function AnalysisReport({ match, player, analysis }: AnalysisReportProps) {
+export default function AnalysisReport({
+  match,
+  player,
+  analysis,
+  hasPlayerInsights = false,
+}: AnalysisReportProps) {
   const { t } = useI18n()
   const resolved = useMemo(
     () =>
@@ -47,15 +54,20 @@ export default function AnalysisReport({ match, player, analysis }: AnalysisRepo
 
   return (
     <div className="analysis">
-      <p className="analysis__version">
-        {t('analysis.rulesVersion', { version: resolved.rule_version })}
-      </p>
       <EvidenceList observations={resolved.observations} />
-      <RecommendationsList
-        recommendations={resolved.recommendations}
-        note={resolved.recommendationsNote}
+      {(!hasPlayerInsights || resolved.recommendations.length > 0) && (
+        <RecommendationsList
+          recommendations={resolved.recommendations}
+          note={resolved.recommendationsNote}
+        />
+      )}
+      <ReportLimitations
+        limitations={
+          hasPlayerInsights
+            ? resolved.limitations.filter(({ code }) => code !== 'benchmarks.hero_role_missing')
+            : resolved.limitations
+        }
       />
-      <ReportLimitations limitations={resolved.limitations} />
     </div>
   )
 }

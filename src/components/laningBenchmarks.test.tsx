@@ -118,9 +118,16 @@ describe('LaningBenchmarks — отображение', () => {
   })
 
   it('при чужом патче не показывает числа норматива', () => {
-    const html = render('ru', { player: makePlayer(), patch: 59, snapshot: makeSnapshot() })
-    expect(html).toContain('другому патчу')
+    const html = render('ru', { player: makePlayer(), patch: 61, snapshot: makeSnapshot() })
+    expect(html).toContain('Для версии этого матча нет сопоставимого набора нормативов.')
+    expect(html).toContain('Загруженный набор относится к патчу 7.41.')
     expect(html).not.toContain('Медиана')
+  })
+
+  it('в английской локали указывает версию набора нормативов', () => {
+    const html = render('en', { player: makePlayer(), patch: 61, snapshot: makeSnapshot() })
+    expect(html).toContain('The loaded dataset is for patch 7.41.')
+    expect(html).not.toContain('Median')
   })
 
   it('без линии показывает состояние «линия не определена»', () => {
@@ -215,7 +222,7 @@ describe('LaningBenchmarks — контейнер горизонтальной �
   it('при чужом патче таблица не рендерится и обёртки нет', () => {
     const html = render('ru', { player: makePlayer(), patch: 59, snapshot: makeSnapshot() })
     expect(html).not.toContain('class="table-scroll"')
-    expect(html).toContain('другому патчу')
+    expect(html).toContain('Для версии этого матча нет сопоставимого набора нормативов.')
   })
 })
 

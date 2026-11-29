@@ -50,48 +50,48 @@ export const OBSERVATION_TEMPLATES: Record<string, { ru: string; en: string }> =
     en: 'Match result: kills — {kills}, deaths — {deaths}, assists — {assists}.',
   },
   [ANALYSIS_RULE_IDS.lastHitsAt15]: {
-    ru: 'Добивания к 15:00 (lh_t[15]) — {value}.',
-    en: 'Last hits at 15:00 (lh_t[15]) — {value}.',
+    ru: 'Добивания к 15:00 — {value}.',
+    en: 'Last hits at 15:00 — {value}.',
   },
   [ANALYSIS_RULE_IDS.laningKillsDeaths]: {
     ru: 'Первые пятнадцать минут: убийства — {kills}, смерти — {deaths}.',
     en: 'First fifteen minutes: kills — {kills}, deaths — {deaths}.',
   },
   [ANALYSIS_RULE_IDS.goldAt15]: {
-    ru: 'Накопленное золото к 15:00 (gold_t[15]) — {value}.',
-    en: 'Accumulated gold at 15:00 (gold_t[15]) — {value}.',
+    ru: 'Накопленное золото к 15:00 — {value}.',
+    en: 'Accumulated gold at 15:00 — {value}.',
   },
   [ANALYSIS_RULE_IDS.xpAt15]: {
-    ru: 'Накопленный опыт к 15:00 (xp_t[15]) — {value}.',
-    en: 'Accumulated experience at 15:00 (xp_t[15]) — {value}.',
+    ru: 'Накопленный опыт к 15:00 — {value}.',
+    en: 'Accumulated experience at 15:00 — {value}.',
   },
   [ANALYSIS_RULE_IDS.purchasesFirst15]: {
     ru: 'Покупки в интервале 00:00–15:00: {count}.',
     en: 'Purchases in the 00:00–15:00 interval: {count}.',
   },
   [ANALYSIS_RULE_IDS.laneEfficiencyPct]: {
-    ru: 'Эффективность линии по данным OpenDota (lane_efficiency_pct) — {value} % (значение провайдера, не пересчитано DotaZ).',
-    en: 'Lane efficiency reported by OpenDota (lane_efficiency_pct) — {value} % (provider value, not recalculated by DotaZ).',
+    ru: 'Эффективность линии по данным OpenDota — {value} %.',
+    en: 'Lane efficiency reported by OpenDota — {value}%.',
   },
 
   // --- Правила версии 1.0.0 (интервал 00:00–10:00) ---
   // Сохранены для английского перевода ранее сохранённых отчётов: их наблюдения
   // не пересчитываются, а подписи остаются 10-минутными.
   'laning.last_hits_at_10': {
-    ru: 'Добивания к 10:00 (lh_t[10]) — {value}.',
-    en: 'Last hits at 10:00 (lh_t[10]) — {value}.',
+    ru: 'Добивания к 10:00 — {value}.',
+    en: 'Last hits at 10:00 — {value}.',
   },
   'laning.kills_deaths_first_10': {
     ru: 'Первые десять минут: убийства — {kills}, смерти — {deaths}.',
     en: 'First ten minutes: kills — {kills}, deaths — {deaths}.',
   },
   'laning.gold_at_10': {
-    ru: 'Накопленное золото к 10:00 (gold_t[10]) — {value}.',
-    en: 'Accumulated gold at 10:00 (gold_t[10]) — {value}.',
+    ru: 'Накопленное золото к 10:00 — {value}.',
+    en: 'Accumulated gold at 10:00 — {value}.',
   },
   'laning.xp_at_10': {
-    ru: 'Накопленный опыт к 10:00 (xp_t[10]) — {value}.',
-    en: 'Accumulated experience at 10:00 (xp_t[10]) — {value}.',
+    ru: 'Накопленный опыт к 10:00 — {value}.',
+    en: 'Accumulated experience at 10:00 — {value}.',
   },
   'laning.purchases_first_10': {
     ru: 'Покупки в интервале 00:00–10:00: {count}.',
@@ -148,17 +148,18 @@ function observationParams(
 /**
  * Локализация наблюдения.
  *
- * Для русского языка возвращается сохранённый текст (он и есть русский): так
- * исторические снимки отображаются без изменений. Для английского — текст
- * собирается по `rule_id` и подтверждениям; при неизвестном правиле или
- * недостатке подтверждений показывается сохранённый текст с `localized: false`.
+ * Для известного правила перевод собирается из подтверждений. В русской версии
+ * убираются технические подписи, которые прежние правила добавляли в текст.
  */
 export function localizeObservation(
   observation: AnalysisObservation,
   locale: Locale,
 ): LocalizedText {
   if (locale === 'ru') {
-    return { text: observation.text, localized: true }
+    const text = observation.text
+      .replace(/ \((?:(?:lh_t|gold_t|xp_t)\[(?:10|15)\]|lane_efficiency_pct)\)/g, '')
+      .replace(' (значение провайдера, не пересчитано DotaZ)', '')
+    return { text, localized: true }
   }
   const template = OBSERVATION_TEMPLATES[observation.rule_id]
   if (template === undefined) {

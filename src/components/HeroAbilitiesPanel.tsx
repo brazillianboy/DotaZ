@@ -203,37 +203,8 @@ export default function HeroAbilitiesPanel({
                 list={innate}
                 group="innate"
               />
-              <p className="stub__hint">
-                {t('hero.abilities.coverage', {
-                  total: data.abilities.length,
-                  described: data.abilities.length - data.abilitiesWithoutDescription,
-                  missing: data.abilitiesWithoutDescription,
-                })}
-              </p>
-              <p className="stub__hint">{t('hero.abilities.additionalNote')}</p>
-              {data.innateAbilities > 0 && (
-                <p className="stub__hint">
-                  {t('hero.abilities.innateCount', { count: data.innateAbilities })}
-                </p>
-              )}
             </>
           )}
-
-          {data.abilitiesWithoutDisplayName > 0 && (
-            <p className="stub__hint">
-              {t('hero.abilities.missingNames', { count: data.abilitiesWithoutDisplayName })}
-            </p>
-          )}
-
-          {data.abilitiesWithoutDescription > 0 && (
-            <p className="stub__hint">
-              {t('hero.abilities.missingDescriptions', {
-                count: data.abilitiesWithoutDescription,
-              })}
-            </p>
-          )}
-
-          <p className="stub__hint">{t('hero.abilities.descriptionLanguage')}</p>
 
           <h3 className="hero-subsection__title">{t('hero.section.talents')}</h3>
           {data.talents.length === 0 ? (
@@ -272,12 +243,6 @@ export default function HeroAbilitiesPanel({
               ))}
             </ul>
           )}
-          {data.facetsWithoutDescription > 0 && (
-            <p className="stub__hint">
-              {t('hero.facets.missingDescriptions', { count: data.facetsWithoutDescription })}
-            </p>
-          )}
-          <p className="stub__hint">{t('hero.facets.deprecated')}</p>
         </>
       )}
     </section>

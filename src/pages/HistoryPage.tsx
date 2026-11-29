@@ -165,13 +165,11 @@ export default function HistoryPage() {
   }, [load, state])
 
   return (
-    <section className="stub" aria-busy={state.status === 'loading'}>
+    <section className="stub history-page" aria-busy={state.status === 'loading'}>
       <div className="container">
-        <div className="history-page__head">
-          <span className="badge badge--warn">{t('history.badge')}</span>
+        <header className="history-page__head panel">
           <h1 className="stub__title">{t('history.title')}</h1>
-          <p className="stub__text">{t('history.lead')}</p>
-        </div>
+        </header>
 
         <div className="stub__panel panel">
           {state.status === 'loading' && (
@@ -198,12 +196,9 @@ export default function HistoryPage() {
           )}
 
           {state.status === 'no-database' && (
-            <>
-              <p className="auth-alert auth-alert--error" role="alert">
-                {state.message}
-              </p>
-              <p className="stub__text">{t('history.noDatabaseNote')}</p>
-            </>
+            <p className="auth-alert auth-alert--error" role="alert">
+              {t('history.error')}
+            </p>
           )}
 
           {state.status === 'empty' && (
@@ -223,7 +218,6 @@ export default function HistoryPage() {
               <p className="stub__text" role="alert">
                 {t('history.error')}
               </p>
-              <p className="auth-alert auth-alert--error">{state.error.message}</p>
               <div className="stub__actions">
                 <button type="button" className="btn btn--primary" onClick={handleRetry}>
                   {t('history.retry')}

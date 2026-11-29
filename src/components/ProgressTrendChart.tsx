@@ -1,5 +1,7 @@
 import type { TrendPoint } from '../lib/progress'
 
+import { useI18n } from '../i18n/I18nContext'
+
 interface ProgressTrendChartProps {
   points: TrendPoint[]
   /** Форматирование unix-секунд в строку даты. */
@@ -19,6 +21,7 @@ export default function ProgressTrendChart({
   formatDate,
   formatValue,
 }: ProgressTrendChartProps) {
+  const { t } = useI18n()
   if (points.length === 0) {
     return null
   }
@@ -30,8 +33,8 @@ export default function ProgressTrendChart({
   const showDates = points.length <= 20
 
   return (
-    <div className="progress-chart" role="img" aria-label="Progress chart">
-      <div className="progress-chart__plot">
+    <div className="progress-chart">
+      <div className="progress-chart__plot" tabIndex={0} role="region" aria-label={t('progress.trend.title')}>
         {points.map((point) => {
           const ratio = spread === 0 ? 0.6 : (point.value - min) / spread
           const heightPct = Math.round(8 + ratio * 92)

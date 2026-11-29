@@ -121,6 +121,7 @@ export const ru = {
   'home.about.description': 'DotaZ помогает анализировать матчи Dota 2, сохранять отчёты и отслеживать личный прогресс.',
   'home.about.source': 'Основной источник данных',
   'home.about.year': 'Проект создан в 2026 году.',
+  'about.independent': 'DotaZ — независимый проект. Он не связан официально с Valve или OpenDota. Результаты анализа зависят от полноты данных источника.',
 
   // --- Ошибки OpenDota и валидации ---
   'errors.matchId.empty': 'Введите ID матча.',
@@ -129,11 +130,11 @@ export const ru = {
   'errors.matchId.tooLong': 'ID матча слишком длинный — проверьте ввод.',
   'errors.opendota.not_found': 'Матч не найден. Проверьте ID и попробуйте снова.',
   'errors.opendota.forbidden':
-    'OpenDota отклонил запрос (доступ ограничен, HTTP {status}). Это ограничение доступа к провайдеру, а не отсутствие матча.',
+    'OpenDota ограничила доступ к данным матча.',
   'errors.opendota.rate_limited': 'Превышен лимит запросов OpenDota. Попробуйте позже.',
   'errors.opendota.server_error': 'Сервис OpenDota временно недоступен (ошибка сервера). Попробуйте позже.',
   'errors.opendota.unexpected_status':
-    'OpenDota вернул неожиданный ответ (HTTP {status}). Повторите попытку позже.',
+    'Не удалось получить данные OpenDota. Попробуйте позже.',
   'errors.opendota.network':
     'Сеть недоступна или OpenDota не отвечает. Проверьте подключение и повторите попытку.',
   'errors.opendota.timeout': 'Истекло время ожидания ответа OpenDota (15 секунд). Повторите попытку.',
@@ -164,9 +165,9 @@ export const ru = {
   'auth.alreadyLoggedIn': 'Вы уже вошли в аккаунт ({email}).',
   'auth.alreadyLoggedInNoRegister': 'Вы уже вошли в аккаунт ({email}) — регистрация не требуется.',
   'auth.notConfiguredLogin':
-    'Авторизация недоступна: Supabase не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в локальный .env (см. .env.example) и перезапустите dev-сервер.',
+    'Вход временно недоступен. Попробуйте позже.',
   'auth.notConfiguredRegister':
-    'Регистрация недоступна: Supabase не настроен. Добавьте VITE_SUPABASE_URL и VITE_SUPABASE_PUBLISHABLE_KEY в локальный .env (см. .env.example) и перезапустите dev-сервер.',
+    'Регистрация временно недоступна. Попробуйте позже.',
   'auth.checkEmailTitle': 'Проверьте электронную почту',
   'auth.checkEmailText':
     'Если регистрация доступна для этого адреса, вы получите письмо с дальнейшими инструкциями. Если у вас уже есть аккаунт, попробуйте войти.',
@@ -176,7 +177,7 @@ export const ru = {
   'auth.error.passwordRequired': 'Укажите пароль.',
   'auth.error.passwordMismatch': 'Пароли не совпадают.',
   'auth.error.notConfigured':
-    'Авторизация временно недоступна: Supabase не настроен. Обратитесь к администратору проекта.',
+    'Вход временно недоступен. Попробуйте позже.',
   'auth.error.generic': 'Не удалось выполнить операцию. Повторите попытку позже.',
   'auth.error.network':
     'Сеть недоступна или сервис не отвечает. Проверьте подключение к интернету и повторите попытку.',
@@ -186,14 +187,14 @@ export const ru = {
   'auth.error.alreadyRegistered': 'Похоже, аккаунт с таким email уже существует. Попробуйте войти.',
   'auth.error.rateLimited': 'Слишком много попыток. Подождите немного и повторите.',
   'auth.error.weakPassword':
-    'Пароль не соответствует требованиям проекта Supabase. Выберите пароль длиннее.',
+    'Выберите более длинный пароль.',
   'auth.error.invalidEmail': 'Указан некорректный email.',
   'auth.error.signupDisabled': 'Регистрация временно отключена в настройках проекта.',
   'auth.error.linkInvalid': 'Ссылка недействительна или устарела. Запросите новое письмо.',
   'auth.confirm.title': 'Подтверждение email',
   'auth.confirm.pending': 'Выполняем подтверждение аккаунта…',
   'auth.confirm.notConfigured':
-    'Подтверждение недоступно: Supabase не настроен. Проверьте переменные окружения приложения.',
+    'Подтверждение почты временно недоступно. Попробуйте позже.',
   'auth.confirm.invalidLink':
     'Ссылка подтверждения недействительна или устарела. Запросите новое письмо.',
   'auth.confirm.hashFailed': 'Не удалось обработать данные подтверждения. Запросите новое письмо.',
@@ -215,6 +216,8 @@ export const ru = {
   'match.source': 'Источник данных',
   'match.loadingBadge': 'Загрузка',
   'match.analysisTitle': 'Анализ выбранного игрока',
+  'match.sectionNavigation': 'Разделы отчёта',
+  'match.sections.teams': 'Команды',
   'match.phase.checkingReport': 'Проверяем сохранённый отчёт…',
   'match.phase.fetching': 'Запрашиваем данные матча у OpenDota…',
   'match.phase.analyzing': 'Формируем наблюдения по всем участникам…',
@@ -234,7 +237,7 @@ export const ru = {
   'match.reportError.badge': 'Сохранённый отчёт недоступен',
   'match.reportError.title': 'Не удалось показать сохранённый отчёт по матчу {id}',
   'match.reportError.note':
-    'Запись в базе данных не изменялась: повреждённый или неизвестный формат отчёта не перезаписывается автоматически, новый отчёт для этого матча не создавался.',
+    'Сохранённый отчёт не удалось прочитать.',
   'match.players.title': 'Участники',
   'match.players.empty': 'Данные об участниках отсутствуют.',
   'match.players.unknownTeam': 'Команда не определена',
@@ -274,7 +277,7 @@ export const ru = {
   'laning.purchasesNote':
     'Показаны компоненты и собранные предметы интервала; обычные расходники (Tango, Clarity, Healing Salve, Enchanted Mango, Faerie Fire, варды, Smoke of Deceit, Dust of Appearance, Town Portal Scroll) скрыты. Исключения показываются всегда: Bottle, Aghanim’s Shard, Refresher Shard, Cheese, Block of Cheese.',
   'laning.hint':
-    'Источник: OpenDota. Период: {interval}. Поминутные показатели берутся из массивов OpenDota (индекс 15 соответствует 15:00) и не подменяются статистикой за весь матч; события фильтруются по времени в секундах, покупки — ещё и по типу предмета (обычные расходники скрыты). «Нет данных» означает отсутствие поля в ответе. Оценки качества линии не выполняются: подтверждённые нормы героя и роли появятся в следующих задачах.',
+    'Источник: OpenDota. Период: {interval}. Поминутные показатели берутся из массивов OpenDota. События фильтруются по времени, покупки — ещё и по типу предмета. «Нет данных» означает отсутствие показателя за этот период.',
 
   // --- Предметы за матч ---
   'items.title': 'Предметы за матч',
@@ -319,7 +322,7 @@ export const ru = {
     'Отчёт уже был сохранён другим запросом: показана существующая запись, вторая строка не создавалась и данные не перезаписаны.',
   'persistence.guest.badge': 'Гостевой режим',
   'persistence.guest.summary':
-    'Отчёт не сохраняется: вы не вошли в аккаунт. Анализ рассчитан из данных OpenDota и показан только на этой странице.',
+    'Войдите в аккаунт, чтобы сохранить отчёт в истории.',
   'persistence.guest.loginHint': 'Чтобы отчёт сохранялся в личную историю, войдите в аккаунт.',
   'persistence.guest.loginLink': 'Войти в аккаунт',
   'persistence.noDatabase.badge': 'Сохранение недоступно',
@@ -327,11 +330,11 @@ export const ru = {
     'Анализ рассчитан, но личная история недоступна: подключение к базе данных не настроено.',
   'persistence.failed.badge': 'Отчёт не сохранён',
   'persistence.failed.summary': 'Отчёт сформирован, но сохранить его не удалось.',
-  'persistence.unresolved.badge': 'Незавершённая запись',
+  'persistence.unresolved.badge': 'Отчёт пока не сохранён',
   'persistence.unresolved.summary':
-    'Показан заново рассчитанный отчёт: существующая запись не перезаписывалась.',
+    'Можно просмотреть данные матча на этой странице.',
   'persistence.partialNote':
-    'Частичный отчёт: часть данных провайдера недоступна — сохранены только подтверждённые значения (отсутствующие показатели остаются пустыми).',
+    'Частичный отчёт: часть данных матча недоступна.',
   'persistence.rulesVersionLabel': 'Версия правил анализа:',
   'persistence.sourceLabel': 'Источник данных:',
   'persistence.fetchedAt': 'Данные OpenDota получены: {value}',
@@ -485,6 +488,7 @@ export const ru = {
   'buildings.mapImageMissing':
     'Файл карты public/images/dotaz-map-clean.png не найден: маркеры показаны на нейтральном фоне. Восстановите изображение по указанному пути — карта появится автоматически.',
   'buildings.mapSummaryTitle': 'Сводка по зданиям',
+  'buildings.listTitle': 'Список зданий',
   'buildings.mapNote':
     'Маркеры стоят на местах строений: башня — с зубцами, бараки — с крышей, трон — ромб. Состояние — на конец матча по подтверждённым полям OpenDota; подробная разбивка по линиям и ярусам — ниже.',
   'buildings.legendTeams': 'Radiant — зелёные маркеры, Dire — красные.',
@@ -615,7 +619,7 @@ export const ru = {
   'bench.status.missingPatch':
     'Патч матча не подтверждён — сравнение с нормативами недоступно.',
   'bench.status.patchMismatch':
-    'Матч относится к другому патчу: нормативы доступны только за патч {patch}.',
+    'Для версии этого матча нет сопоставимого набора нормативов. Загруженный набор относится к патчу {patch}.',
   'bench.status.intervalMismatch':
     'Отчёт построен за интервал {actual}, а нормативы — за {expected} минут: сравнение не выполняется.',
   'bench.status.noBenchmark':
@@ -624,33 +628,34 @@ export const ru = {
   'bench.status.noSample': 'нет наблюдений',
   'bench.status.missingActual': 'нет данных у игрока',
   'bench.status.medianOnly': 'только медиана (малая выборка)',
-  'bench.meta': 'Норматив: патч {patch}, источник — {source}, снапшот от {generated}.',
+  'bench.meta': 'Патч {patch} · {source} · {generated}',
   'bench.limitations':
     'Это статистика, а не оценка игры: значение выше или ниже медианы не означает «хорошо» или «плохо». Выборка — открытые данные OpenDota; MMR игроков не учитывается.',
   'bench.methodVersion':
     'Методика {version}: медиана и квартили (p25/p50/p75). Пороги показа: медиана от {medianOnly} наблюдений, квартили от {full}.',
   'bench.unavailable':
-    'Нормативы недоступны: снапшот не загружен или не прошёл проверку.',
+    'Нормативы недоступны.',
 
   // --- Task 17: находки и рекомендации ---
   'insights.title': 'Анализ ошибок и рекомендации',
   'insights.lead':
-    'Наблюдения по первым 15 минутам. Отклонение от медианы не доказывает ошибку — это повод пересмотреть эпизод.',
+    'Наблюдения за {interval}. Отклонение от медианы — повод пересмотреть эпизод.',
   'insights.severity.warning': 'Стоит посмотреть',
   'insights.severity.info': 'Наблюдение',
   'insights.source.benchmark': 'Сравнение с нормативами {patch} (OpenDota)',
   'insights.source.event': 'Подтверждённые события матча (OpenDota)',
   'insights.recommendationLabel': 'Рекомендация',
   'insights.empty':
-    'Поддерживаемых проблем не обнаружено: доступные показатели не выходят за границы типичного диапазона.',
+    'По доступным данным дополнительных рекомендаций нет.',
   'insights.unavailable': 'Анализ недоступен: для выбранного игрока нет данных ранней стадии.',
   'insights.noBenchmark':
-    'Статистические сравнения недоступны (нормативы не загружены) — показаны только подтверждённые события.',
+    'Статистические сравнения недоступны для этого игрока. Причина указана в разделе нормативов. Рекомендации по подтверждённым событиям доступны при наличии журнала.',
   'insights.hidden': 'Дополнительных наблюдений скрыто: {count}.',
   'insights.method':
     'Правила рекомендаций {version}; нормативы {benchmark}. Сравнение не является оценкой качества игры.',
-  'insights.sample': 'выборка {sample}',
-  'insights.smallSample': 'малая выборка — сравнение только с медианой',
+  'insights.sample': 'выборка: {sample}',
+  'insights.smallSample': 'выборка: {sample} (сравнение только с медианой)',
+  'insights.range': ' (p25–p75: {p25}–{p75})',
   'insights.lh.belowRange.title': 'Добивания ниже типичного диапазона',
   'insights.lh.belowMedian.title': 'Добивания ниже медианы',
   'insights.lh.aboveRange.title': 'Добивания выше типичного диапазона',
@@ -661,15 +666,15 @@ export const ru = {
   'insights.xp.belowMedian.title': 'Опыт ниже медианы',
   'insights.xp.aboveRange.title': 'Опыт выше типичного диапазона',
   'insights.metric.lastHits.description':
-    'К 15:00 у игрока {actual} добитых крипов. Медиана для этого героя и линии — {median} (p25–p75: {p25}–{p75}); {sample}.',
+    'К 15:00 у игрока {actual} добитых крипов. Медиана для этого героя и линии — {median}{range}. {sample}.',
   'insights.metric.lastHits.recommendation':
     'Пересмотри первые 15 минут: стабильность добивания и возможности фарма рядом с линией.',
   'insights.metric.gold.description':
-    'К 15:00 накоплено {actual} золота. Медиана для этого героя и линии — {median} (p25–p75: {p25}–{p75}); {sample}.',
+    'К 15:00 накоплено {actual} золота. Медиана для этого героя и линии — {median}{range}. {sample}.',
   'insights.metric.gold.recommendation':
     'Проверь эффективность фарма и отрезки, когда золото почти не поступало.',
   'insights.metric.xp.description':
-    'К 15:00 накоплено {actual} опыта. Медиана для этого героя и линии — {median} (p25–p75: {p25}–{p75}); {sample}.',
+    'К 15:00 накоплено {actual} опыта. Медиана для этого героя и линии — {median}{range}. {sample}.',
   'insights.metric.xp.recommendation':
     'Обрати внимание на присутствие на линии и время вне зон получения опыта.',
   'insights.farming.title': 'Фарм ниже типичного диапазона',
@@ -677,22 +682,21 @@ export const ru = {
     'К 15:00: {lhActual} добитых (медиана {lhMedian}) и {goldActual} золота (медиана {goldMedian}); {sample}.',
   'insights.farming.recommendation':
     'Разбери первые 15 минут: стабильность добивания и периоды без прироста золота. Причинность по этим данным не определяется.',
-  'insights.deaths.warning.title': 'Несколько смертей в первые 15 минут: {count}',
-  'insights.deaths.info.title': 'Смерть в первые 15 минут: {count}',
+  'insights.deaths.warning.title': 'Несколько смертей за {interval}',
+  'insights.deaths.info.title': 'Смерть за {interval}',
   'insights.deaths.description':
     'Подтверждено событие: смертей за интервал — {count}. Причины и обстоятельства в данных OpenDota отсутствуют.',
   'insights.deaths.recommendation':
     'Разбери эпизоды смертей: прерывали ли они фарм и получение опыта.',
   'insights.kills.title': 'Участие в убийствах: {count}',
   'insights.kills.description':
-    'Подтверждено убийств с участием игрока в первые 15 минут: {count}.',
+    'Подтверждено убийств с участием игрока за {interval}: {count}.',
   'insights.kills.recommendation':
     'Сравнивай с задачей роли: у поддержки меньше добиваний и убийств — это не ошибка.',
 
   // --- Task 19: каталог героев, профили, статистика, матчапы ---
-  'heroes.title': 'Герои',
-  'heroes.description':
-    'Полный каталог героев Dota 2: поиск, фильтр по основному атрибуту и профили с проверенными характеристиками.',
+  'heroes.title': 'Персонажи Dota 2',
+  'heroes.description': 'Изучай героев, их характеристики и доступную статистику, чтобы лучше понимать игру.',
   'heroes.search.label': 'Поиск героя',
   'heroes.search.placeholder': 'Например, Phantom или Assassin',
   'heroes.search.clear': 'Очистить поиск',
@@ -710,8 +714,18 @@ export const ru = {
   'heroes.empty': 'Ни один герой не подходит под запрос и фильтр.',
   'heroes.emptyHint': 'Измените запрос или выберите другой атрибут.',
   'heroes.loading': 'Загружаем статистику героев…',
-  'heroes.statsUnavailable':
-    'Статистика матчей недоступна: справочник героев показан полностью, винрейт и доля выборов скрыты.',
+  'heroes.statsUnavailable': 'Статистика матчей недоступна. Поиск и фильтр по атрибуту работают.',
+  'heroes.results.title': 'Каталог героев',
+  'heroes.preview.noData': 'Нет данных',
+  'heroes.preview.source': 'Выборка OpenDota. Патч и период наблюдений не указаны.',
+  'heroes.roles.carry': 'Керри',
+  'heroes.roles.disabler': 'Контроль',
+  'heroes.roles.durable': 'Стойкость',
+  'heroes.roles.escape': 'Мобильность',
+  'heroes.roles.initiator': 'Инициация',
+  'heroes.roles.nuker': 'Взрывной урон',
+  'heroes.roles.pusher': 'Пуш',
+  'heroes.roles.support': 'Поддержка',
   'heroes.card.open': 'Открыть профиль героя',
   'heroes.card.winRate': 'винрейт',
   'heroes.card.pickRate': 'доля выборов',
@@ -779,11 +793,12 @@ export const ru = {
   'hero.stats.ranks': 'Ранговые брекеты',
   'hero.stats.rankLabel': 'Брекет {rank}',
 
-  'hero.matchups.strongest': 'Пять наиболее успешных матчапов',
-  'hero.matchups.weakest': 'Пять наименее успешных матчапов',
+  'hero.matchups.strongest': 'Наиболее успешные матчапы',
+  'hero.matchups.weakest': 'Наименее успешные матчапы',
   'hero.matchups.lead':
     'Винрейт выбранного героя против соперника. Это наблюдение, а не «контрпик»: причинность по этим данным не определяется.',
   'hero.matchups.minGames': 'В рейтинг входят пары не менее {count} матчей.',
+  'hero.matchups.period': 'Период выборки: последние {days} дней.',
   'hero.matchups.games': 'Матчей: {count}',
   'hero.matchups.wins': 'Побед: {count}',
   'hero.matchups.winRate': 'Винрейт {value}',
@@ -792,11 +807,12 @@ export const ru = {
     'Матчапы недоступны: провайдер не ответил. Остальные разделы профиля работают.',
   'hero.matchups.empty': 'В ответе провайдера нет матчапов для этого героя.',
   'hero.matchups.insufficient':
-    'После порога {count} матчей не осталось пар: ранжирование не строится, чтобы не выдавать шум за результат.',
+    'Ни одна пара не набрала {count} матчей для рейтинга. Винрейт ниже рассчитан по небольшой выборке.',
+  'hero.matchups.mostPlayed': 'Самые частые соперники',
   'hero.matchups.limited':
-    'Подходящих пар меньше десяти: группы не пересекаются, поэтому одна из них короче пяти.',
+    'Подходящих пар меньше десяти. В каждой группе до пяти разных соперников.',
   'hero.matchups.source':
-    'Источник: OpenDota /heroes/{hero}/matchups. Провайдер не указывает патч, бракет, режим и период наблюдений.',
+    'Источник: турнирные матчи OpenDota. Выборка может охватывать несколько патчей.',
   'hero.matchups.open': 'Открыть профиль соперника',
   'hero.matchups.noSample': 'нет пар с достаточной выборкой',
 
@@ -846,7 +862,7 @@ export const ru = {
   'hero.items.phase.late': 'Поздняя игра',
   'hero.items.count': 'Вхождений: {count}',
   'hero.items.note':
-    'Счётчики вхождений из выборки OpenDota: знаменатель провайдер не публикует, поэтому проценты не вычисляются, а популярность не означает оптимальность.',
+    'Показана частота покупок по данным OpenDota.',
   'hero.items.loading': 'Загружаем популярные предметы…',
   'hero.items.error': 'Популярные предметы недоступны: провайдер не ответил.',
   'hero.items.empty': 'Провайдер не вернул популярные предметы для этого героя.',
@@ -978,6 +994,7 @@ export const ru = {
   'profile.reason.invalid': 'некорректный ответ OpenDota',
   'profile.reason.aborted': 'запрос отменён',
   'profile.overview.title': 'Обзор',
+  'profile.sectionNavigation': 'Разделы профиля',
   'profile.overview.lead':
     'Матчи, победы и поражения — из итога OpenDota (/wl): это матчи, зафиксированные OpenDota для аккаунта, а не заверение обо всех когда-либо сыгранных матчах. Винрейт считается по этому же объёму.',
   'profile.stat.matches': 'Матчи',
@@ -1035,7 +1052,7 @@ export const ru = {
   'profile.lanes.unavailable': 'Распределение линий недоступно: OpenDota не вернул статистику.',
   'profile.saved.title': 'Сохранённые анализы DotaZ',
   'profile.saved.lead':
-    'Только ваши отчёты: выборка ограничена текущим пользователем и политикой RLS Supabase.',
+    'Матчи, которые вы сохранили.',
   'profile.saved.loading': 'Загружаем сохранённые анализы…',
   'profile.saved.empty': 'Сохранённых анализов пока нет.',
   'profile.saved.emptyHint': 'Откройте любой матч — DotaZ сохранит личный отчёт в вашей истории.',
@@ -1096,7 +1113,7 @@ export const ru = {
   'progress.needsSteam': 'Для прогресса нужна привязка Steam',
   'progress.needsSteamHint':
     'Чтобы определить вашего участника в сохранённых матчах, привяжите Steam-аккаунт (Dota 2 account ID).',
-  'progress.noDatabase': 'История недоступна: подключение к Supabase не настроено.',
+  'progress.noDatabase': 'Сохранённые анализы временно недоступны.',
   'progress.error': 'Не удалось загрузить сохранённые анализы.',
   'progress.retry': 'Повторить',
   'progress.empty': 'Сохранённых анализов пока нет.',
@@ -1145,15 +1162,20 @@ export const ru = {
   'progress.filter.all': 'Все',
   'progress.filter.reset': 'Сбросить',
   'progress.observations.title': 'Повторяющиеся наблюдения',
+  'progress.observations.killsDeaths': 'Убийства и смерти',
+  'progress.observations.gold': 'Золото',
+  'progress.observations.xp': 'Опыт',
+  'progress.observations.purchases': 'Покупки',
+  'progress.observations.unknownMetric': 'Наблюдение',
   'progress.observations.lead':
     'Сохранённые наблюдения анализа, встречающиеся в нескольких матчах (по стабильному rule_id).',
   'progress.observations.empty':
-    'Повторяющихся наблюдений нет: нужно минимум два матча с одинаковым правилом.',
+    'Повторяющихся наблюдений пока нет.',
   'progress.observations.occurrences': 'встречается в {count} из {total}',
   'progress.observations.supporting': 'Матчи: {matches}',
   'progress.observations.frequency': 'Первая половина периода: {first} · вторая: {second}',
   'progress.observations.versionMismatch':
-    'Наблюдения другой версии правил исключены как несопоставимые: {count}.',
+    'Пропущено несопоставимых наблюдений: {count}.',
   'progress.observations.ruleVersion': 'Правило: {ruleId} (версия {version})',
   'progress.improvement.title': 'История изменений',
   'progress.improvement.lead':

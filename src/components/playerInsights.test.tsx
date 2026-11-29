@@ -120,8 +120,26 @@ describe('PlayerInsights — отображение', () => {
     expect(html).toContain('Анализ недоступен')
   })
 
-  it('без находок сообщает, что проблем не обнаружено', () => {
+  it('без находок сообщает об отсутствии дополнительных рекомендаций', () => {
     const html = render('ru', { player: player(115), patch: 60, snapshot: snapshot() })
-    expect(html).toContain('Поддерживаемых проблем не обнаружено')
+    expect(html).toContain('По доступным данным дополнительных рекомендаций нет.')
+  })
+
+  it('для малой выборки показывает медиану и объём выборки без квартилей', () => {
+    const small = snapshot()
+    small.buckets[0].metrics.lastHits.n = 60
+    const html = render('ru', { player: player(80), patch: 60, snapshot: small })
+    expect(html).toContain('Медиана для этого героя и линии — 110')
+    expect(html).toContain('выборка: 60 (сравнение только с медианой)')
+    expect(html).not.toContain('p25–p75')
+  })
+
+  it('показывает подтверждённое событие старого отчёта с его интервалом', () => {
+    const legacy = player(80, [{ time: 100 }])
+    legacy.laning.interval = { minutes: 10, label: '00:00–10:00' }
+    const html = render('ru', { player: legacy, patch: 60, snapshot: snapshot() })
+    expect(html).toContain('Смерть за 00:00–10:00')
+    expect(html).toContain('Статистические сравнения недоступны')
+    expect(html).not.toContain('Добивания ниже типичного диапазона')
   })
 })

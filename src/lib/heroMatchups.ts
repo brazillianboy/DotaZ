@@ -2,7 +2,8 @@ import { computeWinRate } from './heroStats'
 import { isKnownHero } from './heroes'
 
 /**
- * Матчапы героя (Task 19) из OpenDota `GET /api/heroes/{hero_id}/matchups`.
+ * Матчапы героя (Task 19) по турнирным матчам OpenDota. Explorer даёт
+ * накопленные счётчики за несколько периодов; годовой API — резервный источник.
  *
  * ## Проверено на живом API (08.11.2026)
  *
@@ -11,20 +12,29 @@ import { isKnownHero } from './heroes'
  * - `wins` — победы **запрошенного** героя. Проверено антисимметрией: для пары 12↔11
  *   `games_played` = 80 и 80, `wins` = 37 и 43, сумма = 80 = числу игр. Если бы `wins`
  *   были победами соперника, значения совпадали бы, а не дополняли друг друга;
- * - провайдер **не публикует** патч, дату, бракет, режим и определение выборки,
- *   поэтому ранжирование нельзя называть статистикой текущего патча.
+ * - OpenDota отбирает матчи за последние 365 дней. Ответ не содержит фильтрации
+ *   по патчу, бракету или игровому режиму.
  */
 
 export const HERO_MATCHUPS_ENDPOINT = (heroId: number): string =>
   `https://api.opendota.com/api/heroes/${heroId}/matchups`
 
+const HERO_MATCHUP_WINDOWS = [90, 180, 365] as const
+type MatchupWindow = (typeof HERO_MATCHUP_WINDOWS)[number]
+
+export interface HeroMatchupSample {
+  days: MatchupWindow
+  rows: MatchupRow[]
+}
+
 /** Минимум матчей на пару соперников для участия в рейтинге. */
-export const HERO_MATCHUPS_MIN_GAMES = 100
+export const HERO_MATCHUPS_MIN_GAMES = 50
 
 /** Максимум соперников в каждой группе. */
 export const HERO_MATCHUPS_LIMIT = 5
 
 export const HERO_MATCHUPS_TIMEOUT_MS = 15000
+const HERO_MATCHUPS_CACHE_MS = 15 * 60 * 1000
 
 /** Подтверждённая пара «соперник ↔ запрошенный герой». */
 export interface MatchupRow {
@@ -40,8 +50,6 @@ export interface RankedMatchups {
   weakest: MatchupRow[]
   /** Сколько пар прошло порог до исключения пересечений. */
   qualifiedCount: number
-  /** Слабейшая группа короче лимита из-за нехватки данных. */
-  weakestLimited: boolean
   /** Меньше 10 подходящих соперников: обе группы по 5 невозможны без пересечений. */
   limitedCoverage: boolean
 }
@@ -120,9 +128,10 @@ export function rankMatchups(
   const limit = options.limit ?? HERO_MATCHUPS_LIMIT
 
   const qualified = rows.filter((row) => row.games >= minGames)
+  const strongestLimit = Math.min(limit, Math.ceil(qualified.length / 2))
   const strongest = [...qualified]
     .sort((a, b) => b.winRate - a.winRate || b.games - a.games || a.opponentId - b.opponentId)
-    .slice(0, limit)
+    .slice(0, strongestLimit)
   const takenIds = new Set(strongest.map((row) => row.opponentId))
   const weakest = [...qualified]
     .filter((row) => !takenIds.has(row.opponentId))
@@ -133,7 +142,6 @@ export function rankMatchups(
     strongest,
     weakest,
     qualifiedCount: qualified.length,
-    weakestLimited: weakest.length < limit,
     limitedCoverage: qualified.length < limit * 2,
   }
 }
@@ -162,7 +170,51 @@ async function defaultFetcher(url: string, signal?: AbortSignal): Promise<unknow
   }
 }
 
-const cache = new Map<number, MatchupRow[]>()
+/** Один запрос для всех окон, с одинаковой выборкой и моментом отсчёта. */
+function matchupExplorerUrl(heroId: number): string {
+  const counters = HERO_MATCHUP_WINDOWS.flatMap((days) => {
+    const inWindow = `m.start_time >= extract(epoch from now() - interval '${days} days')`
+    return [
+      `count(DISTINCT m.match_id) FILTER (WHERE ${inWindow})::int AS games_${days}`,
+      `count(DISTINCT m.match_id) FILTER (WHERE ${inWindow} AND (p.player_slot < 128) = m.radiant_win)::int AS wins_${days}`,
+    ]
+  })
+  const sql = `SELECT opponents.hero_id, ${counters.join(', ')}
+    FROM matches m JOIN player_matches p USING (match_id)
+    JOIN player_matches opponents ON opponents.match_id = m.match_id
+      AND (p.player_slot < 128) <> (opponents.player_slot < 128)
+    WHERE p.hero_id = ${heroId} AND opponents.hero_id <> ${heroId}
+      AND m.radiant_win IS NOT NULL
+      AND m.start_time BETWEEN extract(epoch from now() - interval '365 days') AND extract(epoch from now())
+    GROUP BY opponents.hero_id`
+  return `https://api.opendota.com/api/explorer?sql=${encodeURIComponent(sql)}`
+}
+
+function selectMatchupSample(payload: unknown): HeroMatchupSample | null {
+  if (!isRecord(payload) || !Array.isArray(payload.rows)) {
+    return null
+  }
+  const resultRows: unknown[] = payload.rows
+  const records = resultRows.filter(isRecord)
+  const samples: HeroMatchupSample[] = HERO_MATCHUP_WINDOWS.map((days) => ({
+    days,
+    rows: parseMatchupRows(records.map((row) => ({
+      hero_id: row.hero_id,
+      games_played: row[`games_${days}`],
+      wins: row[`wins_${days}`],
+    }))),
+  }))
+  const yearly = samples[2]
+  if (resultRows.length > 0 && yearly.rows.length === 0) {
+    return null
+  }
+  // Достаточно двух пар, чтобы показать обе группы и сохранить более свежий период.
+  return samples.find(({ rows }) =>
+    rows.filter(({ games }) => games >= HERO_MATCHUPS_MIN_GAMES).length >= 2,
+  ) ?? yearly
+}
+
+const cache = new Map<number, { sample: HeroMatchupSample; expiresAt: number }>()
 
 /**
  * Загрузка матчапов только для одного героя. Успешный ответ кешируется в памяти,
@@ -171,22 +223,30 @@ const cache = new Map<number, MatchupRow[]>()
 export async function loadHeroMatchups(
   heroId: number,
   options: { fetcher?: MatchupFetcher; signal?: AbortSignal } = {},
-): Promise<MatchupRow[] | null> {
-  if (!Number.isInteger(heroId) || heroId <= 0) {
+): Promise<HeroMatchupSample | null> {
+  if (!Number.isSafeInteger(heroId) || !isKnownHero(heroId) || options.signal?.aborted) {
     return null
   }
-  const cachedRows = cache.get(heroId)
-  if (cachedRows !== undefined) {
-    return cachedRows
+  const cached = cache.get(heroId)
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.sample
   }
   const fetcher = options.fetcher ?? defaultFetcher
-  const payload = await fetcher(HERO_MATCHUPS_ENDPOINT(heroId), options.signal)
-  if (payload === null) {
+  const recent = await fetcher(matchupExplorerUrl(heroId), options.signal)
+  if (options.signal?.aborted) {
     return null
   }
-  const rows = parseMatchupRows(payload)
-  cache.set(heroId, rows)
-  return rows
+  const sample = selectMatchupSample(recent)
+  if (sample !== null) {
+    cache.set(heroId, { sample, expiresAt: Date.now() + HERO_MATCHUPS_CACHE_MS })
+    return sample
+  }
+  const yearly = await fetcher(HERO_MATCHUPS_ENDPOINT(heroId), options.signal)
+  if (!Array.isArray(yearly) || options.signal?.aborted) {
+    return null
+  }
+  const rows = parseMatchupRows(yearly).filter((row) => row.opponentId !== heroId)
+  return yearly.length === 0 || rows.length > 0 ? { days: 365, rows } : null
 }
 
 /** Сброс кеша матчапов (тесты). */

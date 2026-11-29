@@ -106,13 +106,9 @@ export default function MatchHeader({ match, requestedId, children }: MatchHeade
         </div>
       </dl>
 
-      <p className="stub__hint">
-        {score.source === 'players'
-          ? t('matchHeader.scorePlayers')
-          : score.source === 'provider'
-            ? t('matchHeader.scoreProvider')
-            : t('matchHeader.scoreUnavailable')}
-      </p>
+      {score.source === null && (
+        <p className="stub__hint">{t('matchHeader.scoreUnavailable')}</p>
+      )}
 
       {children}
     </header>

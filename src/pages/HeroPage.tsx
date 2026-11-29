@@ -16,7 +16,7 @@ import {
   type HeroAbilityData,
 } from '../lib/heroAbilities'
 import { heroAttributes, heroImageUrl, heroName, isKnownHero } from '../lib/heroes'
-import { loadHeroMatchups, resetHeroMatchupsCache, type MatchupRow } from '../lib/heroMatchups'
+import { loadHeroMatchups, resetHeroMatchupsCache, type HeroMatchupSample } from '../lib/heroMatchups'
 import {
   loadHeroItemPopularity,
   resetHeroItemPopularityCache,
@@ -87,7 +87,7 @@ export default function HeroPage() {
 
   const [stats, setStats] = useState<HeroStatsCatalog | null>(null)
   const [statsState, setStatsState] = useState<HeroPanelState>('loading')
-  const [matchups, setMatchups] = useState<MatchupRow[] | null>(null)
+  const [matchups, setMatchups] = useState<{ heroId: number; sample: HeroMatchupSample } | null>(null)
   const [matchupsState, setMatchupsState] = useState<'loading' | 'ready' | 'error'>('loading')
   const [abilities, setAbilities] = useState<HeroAbilityData | null>(null)
   const [abilitiesState, setAbilitiesState] = useState<HeroAbilitiesState>('loading')
@@ -129,12 +129,12 @@ export default function HeroPage() {
     let active = true
     setMatchupsState('loading')
     loadHeroMatchups(heroId, { signal: controller.signal })
-      .then((rows) => {
+      .then((sample) => {
         if (!active) {
           return
         }
-        setMatchups(rows)
-        setMatchupsState(rows === null ? 'error' : 'ready')
+        setMatchups(sample === null ? null : { heroId, sample })
+        setMatchupsState(sample === null ? 'error' : 'ready')
       })
       .catch(() => {
         if (active) {
@@ -255,7 +255,6 @@ export default function HeroPage() {
 
       {failed && (
         <div className="auth-alert" role="status">
-          <p>{t('hero.stats.noPatch')}</p>
           <button className="btn btn--ghost" type="button" onClick={retry}>
             {t('hero.errors.retry')}
           </button>
@@ -267,7 +266,10 @@ export default function HeroPage() {
         <HeroStatsPanel entry={entry} catalog={stats} state={statsState} />
       </div>
 
-      <HeroMatchups heroId={heroId} rows={matchups} state={matchupsState} />
+      <HeroMatchups
+        sample={matchups?.heroId === heroId ? matchups.sample : null}
+        state={matchupsState === 'ready' && matchups?.heroId !== heroId ? 'loading' : matchupsState}
+      />
 
       <div className="hero-profile__grid">
         <HeroAbilitiesPanel data={abilities} state={abilitiesState} />

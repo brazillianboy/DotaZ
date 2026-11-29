@@ -29,6 +29,7 @@ describe('ProgressTrendChart', () => {
     ]
     const html = render(points)
     expect(html).toContain('role="img"')
+    expect(html).toMatch(/tabindex="0" role="region" aria-label="Динамика показателей"/)
     expect(html).toContain('aria-label="100: 400"')
     expect(html).toContain('aria-label="200: 500"')
     expect((html.match(/progress-chart__col/g) ?? []).length).toBe(2)

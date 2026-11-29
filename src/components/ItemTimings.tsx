@@ -6,7 +6,6 @@ import {
   DEFAULT_ITEM_TIMING_THRESHOLDS,
   compareItemTimings,
   effectiveClassifyThreshold,
-  effectivePercentileThreshold,
   type ItemTimingClass,
   type ItemTimingComparison,
   type ItemTimingSnapshot,
@@ -303,33 +302,6 @@ export default function ItemTimings({ player, patch, snapshot }: ItemTimingsProp
               {t('itemTimings.hiddenByLimit', { count: timeline.hiddenByLimit })}
             </p>
           )}
-          {timeline.droppedInvalid > 0 && (
-            <p className="stub__hint">
-              {t('itemTimings.droppedInvalid', { count: timeline.droppedInvalid })}
-            </p>
-          )}
-
-          <details className="technical-details">
-            <summary>{t('common.technicalDetails')}</summary>
-            <p className="stub__hint">{t('itemTimings.source')}</p>
-            {snapshot !== null && (
-              <>
-                <p className="stub__hint">
-                  {t('itemTimings.method', {
-                    version: snapshot.method_version,
-                    patch: snapshot.patch,
-                  })}
-                </p>
-                <p className="stub__hint">
-                  {t('itemTimings.thresholds', {
-                    store: snapshot.thresholds.store,
-                    full: effectivePercentileThreshold(snapshot.thresholds),
-                    classify: classifyMin,
-                  })}
-                </p>
-              </>
-            )}
-          </details>
         </>
       )}
     </section>

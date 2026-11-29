@@ -421,7 +421,7 @@ export default function BuildingsMap({ match }: BuildingsMapProps) {
           <p className="stub__hint">{t('buildings.mapNote')}</p>
 
           <details className="technical-details">
-            <summary>{t('common.technicalDetails')}</summary>
+            <summary>{t('buildings.listTitle')}</summary>
             <div className="buildings__tables">
               {teams.map((team) => (
                 <TeamSummary
@@ -431,9 +431,6 @@ export default function BuildingsMap({ match }: BuildingsMapProps) {
                 />
               ))}
             </div>
-            <p className="stub__hint">{t('buildings.schematicNote')}</p>
-            <p className="stub__hint">{t('buildings.tower4Note')}</p>
-            <p className="stub__hint">{t('buildings.hint')}</p>
           </details>
         </div>
       </div>

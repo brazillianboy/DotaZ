@@ -4,9 +4,13 @@
    ============================================================ */
 
 :root {
-  --bg-primary: #080d14;
-  --bg-secondary: #101923;
-  --bg-panel: #121c27;
+  --bg-primary: #0d0d15;
+  --bg-secondary: #13131e;
+  --bg-panel: #181823;
+  --surface-raised: #1d1c29;
+  --surface-gradient: linear-gradient(145deg, #1e1c29, #151520 64%);
+  --surface-line: #3b303e;
+  --focus-ring: #ff9dab;
 
   --accent-primary: #ef3038;
   --accent-hover: #ff4149;
@@ -80,7 +84,7 @@ input {
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent-hover);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 3px;
   border-radius: 4px;
 }
@@ -209,10 +213,14 @@ input {
 }
 
 .panel {
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
+  background: var(--surface-gradient);
+  border: 1px solid var(--surface-line);
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-panel);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn, .skip-link { transition: none; }
 }
 
 .section-title {

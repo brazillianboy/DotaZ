@@ -1,10 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 
 import { useAuth } from '../hooks/useAuth'
 import { useI18n } from '../i18n/I18nContext'
 import { authErrorText } from '../i18n/errors'
 import LanguageSwitcher from './LanguageSwitcher'
+import SpecularButton from './home/react-bits/SpecularButton'
+import './HeaderGlass.css'
 
 /**
  * Глобальная шапка сайта (Task 2, локализация — Task 13).
@@ -17,8 +19,11 @@ export default function AppHeader() {
   const [logoutError, setLogoutError] = useState<string | null>(null)
   const location = useLocation()
   const navigate = useNavigate()
+  const toggleRef = useRef<HTMLButtonElement>(null)
+  const navRef = useRef<HTMLUListElement>(null)
   const { user, loading, signOut, steamIdentity } = useAuth()
   const { t } = useI18n()
+  const aboutActive = location.pathname === '/' && location.hash === '#home-about-title'
 
   async function handleSignOut() {
     if (loggingOut) {
@@ -41,8 +46,38 @@ export default function AppHeader() {
     setMenuOpen(false)
   }, [location.pathname])
 
+  useEffect(() => {
+    const list = navRef.current
+    if (!list) return
+
+    const alignGlider = () => {
+      const active = list.querySelector<HTMLElement>('[aria-current="location"], [aria-current="page"]')
+      if (!active || !active.offsetWidth) {
+        list.style.removeProperty('--header-glider-opacity')
+        return
+      }
+
+      list.style.setProperty('--header-glider-x', `${active.offsetLeft}px`)
+      list.style.setProperty('--header-glider-y', `${active.offsetTop}px`)
+      list.style.setProperty('--header-glider-width', `${active.offsetWidth}px`)
+      list.style.setProperty('--header-glider-height', `${active.offsetHeight}px`)
+      list.style.setProperty('--header-glider-opacity', '1')
+    }
+
+    alignGlider()
+    const observer = new ResizeObserver(alignGlider)
+    observer.observe(list)
+    for (const item of list.querySelectorAll('.main-nav__link')) observer.observe(item)
+    return () => observer.disconnect()
+  }, [location.pathname, location.hash])
+
   return (
-    <header className="site-header">
+    <header className="site-header" onKeyDown={(event) => {
+      if (event.key === 'Escape' && menuOpen) {
+        setMenuOpen(false)
+        toggleRef.current?.focus()
+      }
+    }}>
       <div className="container site-header__inner">
         <Link className="brand" to="/" aria-label={t('nav.brandHome')}>
           <span className="brand__mark" aria-hidden="true">
@@ -57,6 +92,7 @@ export default function AppHeader() {
         </Link>
 
         <button
+          ref={toggleRef}
           type="button"
           className="nav-toggle"
           aria-expanded={menuOpen}
@@ -82,9 +118,10 @@ export default function AppHeader() {
           className={`site-header__panel${menuOpen ? ' is-open' : ''}`}
         >
           <nav className="main-nav" aria-label={t('nav.mainLabel')}>
-            <ul className="main-nav__list">
+            <ul className="main-nav__list header-glass" ref={navRef}>
+              <li className="header-glass__glider" role="presentation" aria-hidden="true" />
               <li>
-                <NavLink to="/" end className="main-nav__link">
+                <NavLink to="/" end aria-current={aboutActive ? false : 'page'} className="main-nav__link">
                   {t('nav.home')}
                 </NavLink>
               </li>
@@ -113,18 +150,14 @@ export default function AppHeader() {
                 </NavLink>
               </li>
               <li>
-                {location.pathname === '/' ? (
-                  <a className="main-nav__link" href="#home-about-title" onClick={() => setMenuOpen(false)}>
+                {aboutActive ? (
+                  <a className="main-nav__link" href="#home-about-title" aria-current="location" onClick={() => setMenuOpen(false)}>
                     {t('nav.about')}
                   </a>
                 ) : (
-                  <span
-                    className="main-nav__link main-nav__link--disabled"
-                    aria-disabled="true"
-                    title={t('nav.sectionSoon')}
-                  >
+                  <NavLink className="main-nav__link" to="/about">
                     {t('nav.about')}
-                  </span>
+                  </NavLink>
                 )}
               </li>
             </ul>
@@ -140,19 +173,19 @@ export default function AppHeader() {
 
             {!loading && !user && (
               <>
-                <Link className="btn btn--ghost" to="/login">
+                <SpecularButton className="header-account" size="sm" radius={9} proximity={45} to="/login">
                   {t('nav.login')}
-                </Link>
-                <Link className="btn btn--primary" to="/register">
+                </SpecularButton>
+                <SpecularButton className="header-account header-account--accent" size="sm" radius={9} lineColor="#ffbfc5" baseColor="#ae233b" proximity={45} to="/register">
                   {t('nav.register')}
-                </Link>
+                </SpecularButton>
               </>
             )}
 
             {!loading && user && (
               <>
                 {steamIdentity === null ? (
-                  <Link className="account-chip" to="/profile" title={user.email ?? ''}>
+                  <SpecularButton className="header-account account-chip" size="sm" radius={9} proximity={45} to="/profile" title={user.email ?? ''}>
                     <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false">
                       <circle cx="12" cy="8.5" r="3.6" stroke="currentColor" strokeWidth="1.6" fill="none" />
                       <path
@@ -163,11 +196,14 @@ export default function AppHeader() {
                         strokeLinecap="round"
                       />
                     </svg>
-                    <span className="account-chip__email">{user.email}</span>
-                  </Link>
+                    <span className="account-chip__email">{user.email ?? t('profile.title')}</span>
+                  </SpecularButton>
                 ) : (
-                  <Link
-                    className="account-chip account-chip--steam"
+                  <SpecularButton
+                    className="header-account account-chip"
+                    size="sm"
+                    radius={9}
+                    proximity={45}
                     to="/profile"
                     title={steamIdentity.personaName ?? t('profile.title')}
                   >
@@ -189,21 +225,17 @@ export default function AppHeader() {
                     <span className="account-chip__email">
                       {steamIdentity.personaName ?? t('auth.steam.unknownName')}
                     </span>
-                  </Link>
-                )}
-                {logoutError && (
-                  <span className="header-actions__error" role="alert">
-                    {logoutError}
-                  </span>
+                  </SpecularButton>
                 )}
                 <button
                   type="button"
-                  className="btn btn--ghost"
+                  className="header-account header-account--logout"
                   onClick={handleSignOut}
                   disabled={loggingOut}
                 >
                   {loggingOut ? t('nav.loggingOut') : t('nav.logout')}
                 </button>
+                {logoutError && <span className="header-actions__error" role="alert">{logoutError}</span>}
               </>
             )}
           </div>

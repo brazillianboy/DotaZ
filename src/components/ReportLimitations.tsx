@@ -14,21 +14,21 @@ interface ReportLimitationsProps {
 export default function ReportLimitations({ limitations }: ReportLimitationsProps) {
   const { t, locale } = useI18n()
 
+  if (limitations.length === 0) {
+    return null
+  }
+
   return (
     <section className="analysis-panel panel" aria-labelledby="limitations-title">
       <h2 className="match-section__title" id="limitations-title">
         {t('analysis.limitationsTitle')}
       </h2>
 
-      {limitations.length === 0 ? (
-        <p className="stub__text">{t('analysis.noLimitations')}</p>
-      ) : (
-        <ul className="limitations">
-          {limitations.map((limitation) => (
-            <li key={limitation.code}>{localizeLimitation(limitation, locale).text}</li>
-          ))}
-        </ul>
-      )}
+      <ul className="limitations">
+        {limitations.map((limitation) => (
+          <li key={limitation.code}>{localizeLimitation(limitation, locale).text}</li>
+        ))}
+      </ul>
     </section>
   )
 }

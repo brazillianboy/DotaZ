@@ -1,71 +1,118 @@
-import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { memo, useEffect, useId, useMemo, useRef, useState } from 'react'
 
+import RadioSelector from '../components/RadioSelector'
+import SpecularButton from '../components/home/react-bits/SpecularButton'
 import { useI18n } from '../i18n/I18nContext'
+import type { Locale } from '../i18n/translations'
 import { heroCatalogEntries, type HeroCatalogEntry } from '../lib/heroes'
 import {
   HERO_ATTRIBUTE_FILTERS,
+  HERO_SORT_MODES,
   filterHeroes,
   sortHeroes,
   type HeroAttributeFilter,
+  type HeroRateSnapshot,
   type HeroSortMode,
 } from '../lib/heroSearch'
 import { heroRateMap, loadHeroStatsCatalog, type HeroStatsCatalog } from '../lib/heroStats'
+import '../styles/heroes.css'
 
-/** Портрет героя с нейтральной заглушкой при сбое загрузки. */
-function HeroPortrait({ entry }: { entry: HeroCatalogEntry }) {
+const roleKeys = {
+  Carry: 'heroes.roles.carry',
+  Disabler: 'heroes.roles.disabler',
+  Durable: 'heroes.roles.durable',
+  Escape: 'heroes.roles.escape',
+  Initiator: 'heroes.roles.initiator',
+  Nuker: 'heroes.roles.nuker',
+  Pusher: 'heroes.roles.pusher',
+  Support: 'heroes.roles.support',
+} as const
+
+type StatsState = 'loading' | 'ready' | 'error'
+const percentFormatters = new Map<Locale, Intl.NumberFormat>()
+
+function HeroPortrait({ entry, preview = false }: { entry: HeroCatalogEntry; preview?: boolean }) {
   const { t } = useI18n()
   const [failed, setFailed] = useState(false)
-  if (failed) {
-    return (
-      <span className="hero-card__fallback" aria-hidden="true">
-        {t('heroes.imageFallback')}
-      </span>
-    )
-  }
-  return (
+  return failed ? (
+    <span className="hero-portrait hero-portrait--fallback" aria-hidden="true">
+      {t('heroes.imageFallback')}
+    </span>
+  ) : (
     <img
-      className="hero-card__portrait"
+      className="hero-portrait"
       src={entry.imageUrl}
       alt=""
-      width={96}
-      height={54}
-      loading="lazy"
+      width={256}
+      height={144}
+      loading={preview ? 'eager' : 'lazy'}
+      decoding="async"
       onError={() => setFailed(true)}
     />
   )
 }
 
-/**
- * Каталог героев (Task 19).
- *
- * Список героев берётся из статического проверенного справочника и доступен всегда.
- * Статистика матчей (`/api/heroStats`) загружается отдельно: её сбой не ломает
- * каталог, поиск и фильтры — скрываются только винрейт и доля выборов.
- */
+interface HeroMetricsProps {
+  rates: HeroRateSnapshot | undefined
+  showMissing?: boolean
+}
+
+const HeroMetrics = memo(function HeroMetrics({ rates, showMissing = false }: HeroMetricsProps) {
+  const { locale, t } = useI18n()
+  let formatter = percentFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat(locale, {
+      style: 'percent',
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    })
+    percentFormatters.set(locale, formatter)
+  }
+  const format = formatter.format
+  const metrics = [
+    ['heroes.card.winRate', rates?.winRate ?? null],
+    ['heroes.card.pickRate', rates?.pickRate ?? null],
+  ] as const
+
+  return (
+    <dl className="hero-metrics">
+      {metrics.map(([key, rate]) => (showMissing || rate !== null) && (
+        <div key={key}>
+          <dt>{t(key)}</dt>
+          <dd>{rate === null ? t('heroes.preview.noData') : format(rate / 100)}</dd>
+        </div>
+      ))}
+    </dl>
+  )
+})
+
 export default function HeroesPage() {
   const { t } = useI18n()
-  const [entries] = useState<HeroCatalogEntry[]>(() => heroCatalogEntries())
+  const searchId = useId()
+  const resultsId = useId()
+  const previewId = useId()
+  const previewHeadingId = useId()
+  const searchRef = useRef<HTMLInputElement>(null)
+  const previewRef = useRef<HTMLHeadingElement>(null)
+  const focusPreview = useRef(false)
+  const [entries] = useState(heroCatalogEntries)
   const [query, setQuery] = useState('')
   const [attribute, setAttribute] = useState<HeroAttributeFilter>('any')
   const [sortMode, setSortMode] = useState<HeroSortMode>('name')
+  const [selectedId, setSelectedId] = useState<number | null>(null)
   const [stats, setStats] = useState<HeroStatsCatalog | null>(null)
-  const [statsState, setStatsState] = useState<'loading' | 'ready' | 'error'>('loading')
+  const [statsState, setStatsState] = useState<StatsState>('loading')
 
   useEffect(() => {
     let active = true
     loadHeroStatsCatalog()
       .then((catalog) => {
-        if (!active) {
-          return
-        }
+        if (!active) return
         setStats(catalog)
         setStatsState(catalog === null ? 'error' : 'ready')
       })
       .catch(() => {
-        if (active) {
-          setStatsState('error')
-        }
+        if (active) setStatsState('error')
       })
     return () => {
       active = false
@@ -73,161 +120,225 @@ export default function HeroesPage() {
   }, [])
 
   const rates = useMemo(() => heroRateMap(stats), [stats])
+  const availableSortModes = useMemo(() => {
+    const supported = new Set<HeroSortMode>(['name'])
+    for (const { winRate, pickRate } of rates.values()) {
+      if (winRate !== null) supported.add('winRate')
+      if (pickRate !== null) supported.add('pickRate')
+      if (supported.size === HERO_SORT_MODES.length) break
+    }
+    return HERO_SORT_MODES.filter((mode) => supported.has(mode))
+  }, [rates])
+  const attributeOptions = useMemo(
+    () => HERO_ATTRIBUTE_FILTERS.map((value) => ({ value, label: t(`heroes.filter.${value}`) })),
+    [t],
+  )
+  const sortOptions = useMemo(
+    () => availableSortModes.map((value) => ({ value, label: t(`heroes.sort.${value}`) })),
+    [availableSortModes, t],
+  )
   const visible = useMemo(
     () => sortHeroes(filterHeroes(entries, { query, attribute }), sortMode, rates),
     [entries, query, attribute, sortMode, rates],
   )
+  const selected = visible.find((entry) => entry.heroId === selectedId) ?? visible[0]
+  const selectedRates = selected ? rates.get(selected.heroId) : undefined
 
-  const statsKnown = statsState === 'ready' && stats !== null
-  const sortOptions: HeroSortMode[] = statsKnown ? ['name', 'winRate', 'pickRate'] : ['name']
+  useEffect(() => {
+    if (focusPreview.current) {
+      focusPreview.current = false
+      previewRef.current?.focus()
+    }
+  }, [selectedId])
 
-  const attributeText = (filter: HeroAttributeFilter): string => {
-    if (filter === 'str') return t('heroes.filter.str')
-    if (filter === 'agi') return t('heroes.filter.agi')
-    if (filter === 'int') return t('heroes.filter.int')
-    if (filter === 'universal') return t('heroes.filter.universal')
-    return t('heroes.filter.any')
+  function selectHero(heroId: number, moveFocus: boolean) {
+    if (moveFocus && selected?.heroId === heroId) {
+      previewRef.current?.focus()
+    } else {
+      focusPreview.current = moveFocus
+    }
+    setSelectedId(heroId)
   }
 
-  const sortText = (mode: HeroSortMode): string => {
-    if (mode === 'winRate') return t('heroes.sort.winRate')
-    if (mode === 'pickRate') return t('heroes.sort.pickRate')
-    return t('heroes.sort.name')
-  }
-
-  const primaryAttrText = (entry: HeroCatalogEntry): string => {
-    if (entry.primaryAttr === 'str') return t('heroes.attr.str')
-    if (entry.primaryAttr === 'agi') return t('heroes.attr.agi')
-    if (entry.primaryAttr === 'int') return t('heroes.attr.int')
-    if (entry.primaryAttr === 'all') return t('heroes.attr.all')
-    return '—'
+  function clearSearch() {
+    setQuery('')
+    searchRef.current?.focus()
   }
 
   return (
     <section className="page page--heroes">
-      <header className="page__header">
+      <header className="page__header catalog-heading panel">
         <h1 className="page__title">{t('heroes.title')}</h1>
         <p className="page__subtitle">{t('heroes.description')}</p>
       </header>
 
       <div className="hero-filters panel">
-        <div className="hero-filters__field">
-          <label className="hero-filters__label" htmlFor="hero-search">
-            {t('heroes.search.label')}
-          </label>
-          <div className="hero-filters__search">
+        <form
+          className="hero-search"
+          role="search"
+          aria-label={t('heroes.search.label')}
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (visible[0]) selectHero(visible[0].heroId, true)
+          }}
+        >
+          <label htmlFor={searchId}>{t('heroes.search.label')}</label>
+          <div className="hero-search__field">
+            <span className="hero-search__icon" aria-hidden="true" />
             <input
-              id="hero-search"
-              className="input"
+              ref={searchRef}
+              id={searchId}
               type="search"
+              autoComplete="off"
+              spellCheck={false}
               value={query}
               placeholder={t('heroes.search.placeholder')}
               onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape' && query) {
+                  event.preventDefault()
+                  clearSearch()
+                }
+              }}
             />
-            {query.length > 0 && (
+            {query && (
               <button
                 type="button"
-                className="btn btn--ghost"
-                onClick={() => setQuery('')}
+                className="hero-search__clear"
                 aria-label={t('heroes.search.clear')}
+                title={t('heroes.search.clear')}
+                onClick={clearSearch}
               >
-                {t('heroes.search.clear')}
+                <span aria-hidden="true">×</span>
               </button>
             )}
           </div>
-        </div>
+        </form>
 
-        <fieldset className="hero-filters__field">
-          <legend className="hero-filters__label">{t('heroes.filter.legend')}</legend>
-          <div className="hero-filters__chips">
-            {HERO_ATTRIBUTE_FILTERS.map((filter) => (
-              <button
-                key={filter}
-                type="button"
-                className="chip"
-                aria-pressed={attribute === filter}
-                data-active={attribute === filter}
-                onClick={() => setAttribute(filter)}
-              >
-                {attributeText(filter)}
-              </button>
-            ))}
-          </div>
-        </fieldset>
+        <RadioSelector
+          variant="glass"
+          legend={t('heroes.filter.legend')}
+          value={attribute}
+          options={attributeOptions}
+          onChange={setAttribute}
+        />
 
-        <div className="hero-filters__field">
-          <label className="hero-filters__label" htmlFor="hero-sort">
-            {t('heroes.sort.label')}
-          </label>
-          <select
-            id="hero-sort"
-            className="input"
-            value={sortMode}
-            onChange={(event) => setSortMode(event.target.value as HeroSortMode)}
-          >
-            {sortOptions.map((mode) => (
-              <option key={mode} value={mode}>
-                {sortText(mode)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <RadioSelector
+          variant="panther"
+          legend={t('heroes.sort.label')}
+          value={sortMode}
+          options={sortOptions}
+          onChange={setSortMode}
+        />
       </div>
 
-      <p className="stub__hint" role="status">
-        {t('heroes.count', { count: visible.length, total: entries.length })}
-      </p>
+      <div className="hero-catalog">
+        {selected && (
+          <aside className="hero-preview panel" id={previewId} aria-labelledby={previewHeadingId} aria-live="polite">
+            <HeroPortrait key={selected.heroId} entry={selected} preview />
+            <div className="hero-preview__body">
+              <h2 id={previewHeadingId} ref={previewRef} tabIndex={-1} className="hero-preview__name" lang="en">
+                {selected.name}
+              </h2>
+              <div className="hero-preview__tags">
+                {selected.primaryAttr && (
+                  <span className="hero-attribute" data-attribute={selected.primaryAttr}>
+                    {t(`heroes.attr.${selected.primaryAttr}`)}
+                  </span>
+                )}
+                {(selected.attackType === 'Melee' || selected.attackType === 'Ranged') && (
+                  <span>{t(`heroes.attack.${selected.attackType}`)}</span>
+                )}
+              </div>
+              {selected.roles.length > 0 && (
+                <div className="hero-preview__roles">
+                  <h3>{t('hero.attributes.roles')}</h3>
+                  <ul>
+                    {selected.roles.map((role) => (
+                      <li key={role}>
+                        {Object.prototype.hasOwnProperty.call(roleKeys, role) ? t(roleKeys[role as keyof typeof roleKeys]) : role}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+              {statsState === 'ready' && (
+                <div className="hero-preview__stats">
+                  <h3>{t('hero.stats.pub')}</h3>
+                  <HeroMetrics rates={selectedRates} showMissing />
+                  <p>{t('heroes.preview.source')}</p>
+                </div>
+              )}
+              <SpecularButton
+                to={`/heroes/${selected.heroId}`}
+                className="hero-preview__action"
+                size="sm"
+                radius={10}
+                lineColor="#ffd0d8"
+                baseColor="#b7445b"
+                proximity={48}
+              >
+                {t('heroes.card.open')} <span aria-hidden="true">↗</span>
+              </SpecularButton>
+            </div>
+          </aside>
+        )}
 
-      {statsState === 'loading' && (
-        <p className="stub__hint" role="status">
-          {t('heroes.loading')}
-        </p>
-      )}
-      {statsState === 'error' && (
-        <p className="stub__hint" role="status">
-          {t('heroes.statsUnavailable')}
-        </p>
-      )}
+        <section className="hero-results" aria-labelledby={resultsId}>
+          <header className="hero-results__heading">
+            <h2 id={resultsId}>{t('heroes.results.title')}</h2>
+            <span className="hero-results__count" role="status">
+              {t('heroes.count', { count: visible.length, total: entries.length })}
+            </span>
+          </header>
 
-      {visible.length === 0 ? (
-        <div className="auth-alert" role="status">
-          <p>{t('heroes.empty')}</p>
-          <p className="stub__hint">{t('heroes.emptyHint')}</p>
-        </div>
-      ) : (
-        <ul className="hero-grid">
-          {visible.map((entry) => {
-            const entryStats = stats?.entries.get(entry.heroId) ?? null
-            const pickShare = rates.get(entry.heroId)?.pickRate ?? null
-            return (
-              <li className="hero-card" key={entry.heroId} data-hero-id={entry.heroId}>
-                <Link className="hero-card__link" to={`/heroes/${entry.heroId}`}>
-                  <HeroPortrait entry={entry} />
-                  <span className="hero-card__body">
-                    <span className="hero-card__name">{entry.name}</span>
-                    <span className="hero-card__attr">{primaryAttrText(entry)}</span>
-                    {statsKnown && entryStats !== null && (
-                      <span className="hero-card__stats">
-                        {entryStats.pub.winRate !== null && (
-                          <span className="hero-card__stat">
-                            {entryStats.pub.winRate.toFixed(2)}% {t('heroes.card.winRate')}
-                          </span>
-                        )}
-                        {pickShare !== null && (
-                          <span className="hero-card__stat">
-                            {pickShare.toFixed(2)}% {t('heroes.card.pickRate')}
+          {statsState !== 'ready' && (
+            <p className="catalog-status" role="status">
+              {t(statsState === 'loading' ? 'heroes.loading' : 'heroes.statsUnavailable')}
+            </p>
+          )}
+
+          {visible.length === 0 ? (
+            <div className="catalog-empty panel" role="status">
+              <p><strong>{t('heroes.empty')}</strong></p>
+              <p>{t('heroes.emptyHint')}</p>
+            </div>
+          ) : (
+            <ul className="hero-grid">
+              {visible.map((entry) => {
+                const entryRates = rates.get(entry.heroId)
+                return (
+                  <li className="hero-card" key={entry.heroId} data-hero-id={entry.heroId}>
+                    <button
+                      type="button"
+                      className="hero-card__button"
+                      aria-pressed={entry.heroId === selected?.heroId}
+                      aria-controls={previewId}
+                      onClick={(event) => selectHero(
+                        entry.heroId,
+                        event.detail === 0 || window.matchMedia('(max-width: 760px)').matches,
+                      )}
+                    >
+                      <HeroPortrait entry={entry} />
+                      <span className="hero-card__body">
+                        <span className="hero-card__name" lang="en">{entry.name}</span>
+                        {entry.primaryAttr && (
+                          <span className="hero-attribute" data-attribute={entry.primaryAttr}>
+                            {t(`heroes.attr.${entry.primaryAttr}`)}
                           </span>
                         )}
                       </span>
+                    </button>
+                    {entryRates && (entryRates.winRate !== null || entryRates.pickRate !== null) && (
+                      <HeroMetrics rates={entryRates} />
                     )}
-                  </span>
-                  <span className="hero-card__open">{t('heroes.card.open')}</span>
-                </Link>
-              </li>
-            )
-          })}
-        </ul>
-      )}
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+        </section>
+      </div>
     </section>
   )
 }

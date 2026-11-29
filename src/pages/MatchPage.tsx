@@ -120,9 +120,6 @@ export default function MatchPage() {
   const [itemTimingSnapshot, setItemTimingSnapshot] = useState<ItemTimingSnapshot | null | undefined>(
     undefined,
   )
-  const [enrichmentState, setEnrichmentState] = useState<'idle' | 'loading' | 'enriched' | 'unavailable'>(
-    'idle',
-  )
 
   /** Достоверное состояние сессии: пока сессия восстанавливается, работать нельзя. */
   const authStatus = authLoading ? 'loading' : user !== null ? 'authenticated' : 'anonymous'
@@ -266,12 +263,10 @@ export default function MatchPage() {
   useEffect(() => {
     if (reportMatch === null || reportMatchId === null) {
       setEnrichedMatch(null)
-      setEnrichmentState('idle')
       return
     }
     const controller = new AbortController()
     let active = true
-    setEnrichmentState('loading')
     loadVisualizationMetadata({
       matchId: reportMatchId,
       match: reportMatch,
@@ -284,15 +279,13 @@ export default function MatchPage() {
         }
         if (outcome.kind === 'enriched') {
           setEnrichedMatch(outcome.match)
-          setEnrichmentState('enriched')
           return
         }
         setEnrichedMatch(null)
-        setEnrichmentState(outcome.kind === 'unavailable' ? 'unavailable' : 'idle')
       })
       .catch(() => {
         if (active) {
-          setEnrichmentState('unavailable')
+          setEnrichedMatch(null)
         }
       })
     return () => {
@@ -348,7 +341,7 @@ export default function MatchPage() {
     state.status === 'report' ? findStoredPlayerAnalysis(state.view, selectedSlot) : null
 
   return (
-    <section className="stub" aria-busy={state.status === 'loading'}>
+    <section className="stub match-page" aria-busy={state.status === 'loading'}>
       <div className="container">
         {state.status === 'report' ? (
           <div className="match-dashboard">
@@ -356,22 +349,21 @@ export default function MatchPage() {
               <MatchParseNotice outcome={parseOutcome} />
             </MatchHeader>
 
-            {enrichmentState === 'unavailable' && (
-              <p className="stub__hint" role="status">
-                {t('enrich.unavailable')}
-              </p>
-            )}
-            {enrichmentState === 'enriched' && (
-              <p className="stub__hint" role="status">
-                {t('enrich.loaded')}
-              </p>
-            )}
+            <nav className="section-links panel" aria-label={t('match.sectionNavigation')}>
+              <a href="#match-teams">{t('match.sections.teams')}</a>
+              <a href="#match-timeline-title">{t('timeline.title')}</a>
+              <a href="#buildings-title">{t('buildings.title')}</a>
+              <a href="#ability-build-title">{t('abilities.title')}</a>
+              <a href="#player-analysis-title">{t('match.analysisTitle')}</a>
+            </nav>
 
-            <TeamOverview
-              players={(enrichedMatch ?? state.view.match).players}
-              selectedSlot={selectedSlot}
-              onSelect={setSelectedSlot}
-            />
+            <div id="match-teams" tabIndex={-1}>
+              <TeamOverview
+                players={(enrichedMatch ?? state.view.match).players}
+                selectedSlot={selectedSlot}
+                onSelect={setSelectedSlot}
+              />
+            </div>
 
             <MatchTimeline key={state.view.matchId} match={enrichedMatch ?? state.view.match} />
             <BuildingsMap match={enrichedMatch ?? state.view.match} />
@@ -413,6 +405,7 @@ export default function MatchPage() {
                 match={enrichedMatch ?? state.view.match}
                 player={selectedPlayer}
                 analysis={selectedAnalysis}
+                hasPlayerInsights
               />
             </section>
 
@@ -446,12 +439,10 @@ export default function MatchPage() {
 
           {state.status === 'invalid' && (
             <>
-              <span className="badge badge--warn">{t('match.invalid.badge')}</span>
               <h1 className="stub__title">{t('match.invalid.title')}</h1>
               <p className="auth-alert auth-alert--error" role="alert">
                 {matchIdErrorText(t, state.code)}
               </p>
-              <p className="stub__text">{t('match.invalid.note')}</p>
               <Link className="btn btn--ghost" to="/">
                 {t('common.backHome')}
               </Link>
@@ -460,23 +451,10 @@ export default function MatchPage() {
 
           {state.status === 'error' && (
             <>
-              <span className="badge badge--warn">{t('match.error.badge')}</span>
               <h1 className="stub__title">{t('match.error.title', { id: matchId ?? '' })}</h1>
               <p className="auth-alert auth-alert--error" role="alert">
-                {openDotaErrorText(t, state.error.kind, {
-                  status: state.error.status,
-                  fallback: state.error.message,
-                })}
+                {openDotaErrorText(t, state.error.kind)}
               </p>
-              <ul className="stub__list">
-                <li>{t('match.error.sourceLine')}</li>
-                {typeof state.error.status === 'number' && (
-                  <li>
-                    {t('errors.opendota.httpStatus', { status: state.error.status })}
-                  </li>
-                )}
-                {state.error.kind === 'not_found' && <li>{t('errors.opendota.checkId')}</li>}
-              </ul>
               <div className="stub__actions">
                 {isRetryableError(state.error.kind) && (
                   <button type="button" className="btn btn--primary" onClick={retry}>
@@ -492,14 +470,12 @@ export default function MatchPage() {
 
           {state.status === 'report-error' && (
             <>
-              <span className="badge badge--warn">{t('match.reportError.badge')}</span>
               <h1 className="stub__title">
                 {t('match.reportError.title', { id: matchId ?? '' })}
               </h1>
               <p className="auth-alert auth-alert--error" role="alert">
-                {state.message}
+                {t('match.reportError.note')}
               </p>
-              <p className="stub__text">{t('match.reportError.note')}</p>
               <div className="stub__actions">
                 <Link className="btn btn--ghost" to="/">
                   {t('common.backHome')}

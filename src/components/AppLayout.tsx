@@ -31,12 +31,8 @@ export default function AppLayout() {
           <span className="site-footer__brand">
             Dota<span className="brand__accent">Z</span>
           </span>
-          {isHome ? (
-            <>
-              <a href="https://www.opendota.com/">OpenDota API</a>
-              <small>© 2026 DotaZ</small>
-            </>
-          ) : <p className="site-footer__note">{t('footer.note')}</p>}
+          {isHome && <a href="https://www.opendota.com/">OpenDota API</a>}
+          <small>© 2026 DotaZ</small>
         </div>
       </footer>
     </div>

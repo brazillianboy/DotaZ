@@ -195,7 +195,6 @@ export default function ProfilePage() {
             <h1 className="stub__title">{t('profile.title')}</h1>
             <p className="stub__text">{t('profile.noSteam')}</p>
             <p className="auth-hint">{t('profile.notLinkedHint')}</p>
-            <p className="stub__hint">{t('profile.noSteamDataNote')}</p>
 
             {isSteamConfigured ? (
               <div className="auth-steam">
@@ -239,7 +238,6 @@ export default function ProfilePage() {
         {(view.status === 'idle' || view.status === 'loading') && (
           <div className="profile-loading panel" role="status" aria-live="polite">
             <p className="stub__text">{t('profile.loading')}</p>
-            <p className="stub__hint">{t('profile.loadingHint')}</p>
           </div>
         )}
 
@@ -263,6 +261,14 @@ export default function ProfilePage() {
 
         {view.status === 'ready' && (
           <>
+            <nav className="section-links panel" aria-label={t('profile.sectionNavigation')}>
+              <a href="#profile-overview-title">{t('profile.overview.title')}</a>
+              <a href="#profile-recent-title">{t('profile.recent.title')}</a>
+              <a href="#profile-calendar-title">{t('profile.activity.title')}</a>
+              <a href="#profile-saved-title">{t('profile.saved.title')}</a>
+              <a href="#profile-progress-title">{t('profile.progress.title')}</a>
+            </nav>
+
             <ProfileOverview
               record={view.data.record}
               recordError={view.data.errors.record ?? null}

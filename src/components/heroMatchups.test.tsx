@@ -36,53 +36,76 @@ function countRows(html: string): number {
 
 describe('матчапы героя — разметка', () => {
   it('показываются обе группы по пять соперников', () => {
-    const html = render(<HeroMatchups heroId={11} rows={QUALIFIED} state="ready" />, 'ru')
-    expect(html).toContain('Пять наиболее успешных матчапов')
-    expect(html).toContain('Пять наименее успешных матчапов')
+    const html = render(<HeroMatchups sample={{ days: 90, rows: QUALIFIED }} state="ready" />, 'ru')
+    expect(html).toContain('Наиболее успешные матчапы')
+    expect(html).toContain('Наименее успешные матчапы')
     expect(countRows(html)).toBe(10)
     expect(html).toContain('Матчей: 300')
-    expect(html).toContain('Винрейт 50.00%')
+    expect(html).toContain('Винрейт 50,0\u00a0%')
+    expect(html).toContain('Побед: 150')
   })
 
   it('указаны порог выборки и ограничения источника', () => {
-    const html = render(<HeroMatchups heroId={11} rows={QUALIFIED} state="ready" />, 'ru')
-    expect(html).toContain('не менее 100 матчей')
-    expect(html).toContain('Провайдер не указывает патч')
+    const html = render(<HeroMatchups sample={{ days: 90, rows: QUALIFIED }} state="ready" />, 'ru')
+    expect(html).toContain('не менее 50 матчей')
+    expect(html).toContain('турнирные матчи OpenDota')
+    expect(html).toContain('последние 90 дней')
     expect(html).toContain('Это наблюдение, а не «контрпик»')
   })
 
-  it('пары с выборкой ниже порога не ранжируются', () => {
-    const html = render(<HeroMatchups heroId={11} rows={[row(2, 99, 60)]} state="ready" />, 'ru')
-    expect(html).toContain('После порога 100 матчей не осталось пар')
-    expect(countRows(html)).toBe(0)
+  it('при малой выборке показывает пять самых частых пар без рейтинга по винрейту', () => {
+    const rows = [row(2, 25, 24), row(3, 45, 20), row(4, 45, 25), row(5, 40, 20), row(6, 35, 15), row(7, 30, 15)]
+    const html = render(<HeroMatchups sample={{ days: 365, rows }} state="ready" />, 'ru')
+    expect(html).toContain('Самые частые соперники')
+    expect(html).toContain('по небольшой выборке')
+    expect(html).toContain('Матчей: 45')
+    expect(html).not.toContain('Наиболее успешные матчапы')
+    expect([...html.matchAll(/data-opponent-id="(\d+)"/g)].map((match) => match[1]))
+      .toEqual(['3', '4', '5', '6', '7'])
+  })
+
+  it('при двух подходящих парах показывает обе группы и соблюдает порог', () => {
+    const rows = [row(2, 49, 49), row(3, 50, 25), row(4, 60, 40)]
+    const html = render(<HeroMatchups sample={{ days: 180, rows }} state="ready" />, 'ru')
+    expect(html).toContain('Наиболее успешные матчапы')
+    expect(html).toContain('Наименее успешные матчапы')
+    expect(html).toContain('последние 180 дней')
+    expect(html).not.toContain('Самые частые соперники')
+    expect(countRows(html)).toBe(2)
   })
 
   it('соперники ведут на профили героев', () => {
-    const html = render(<HeroMatchups heroId={11} rows={QUALIFIED} state="ready" />, 'ru')
+    const html = render(<HeroMatchups sample={{ days: 90, rows: QUALIFIED }} state="ready" />, 'ru')
     expect(html).toContain('href="/heroes/1"')
     expect(html).toContain('href="/heroes/5"')
     expect(html).not.toContain('href="/heroes/6"')
   })
 
   it('сбой и пустой ответ различаются', () => {
-    const errorHtml = render(<HeroMatchups heroId={11} rows={null} state="error" />, 'ru')
+    const errorHtml = render(<HeroMatchups sample={null} state="error" />, 'ru')
     expect(errorHtml).toContain('Матчапы недоступны')
-    const emptyHtml = render(<HeroMatchups heroId={11} rows={[]} state="ready" />, 'ru')
+    const emptyHtml = render(<HeroMatchups sample={{ days: 365, rows: [] }} state="ready" />, 'ru')
     expect(emptyHtml).toContain('нет матчапов для этого героя')
   })
 })
 
 describe('матчапы героя — локализация', () => {
   it('английская версия без кириллицы', () => {
-    const html = render(<HeroMatchups heroId={11} rows={QUALIFIED} state="ready" />, 'en')
-    expect(html).toContain('Five most successful matchups')
+    const html = render(<HeroMatchups sample={{ days: 90, rows: QUALIFIED }} state="ready" />, 'en')
+    expect(html).toContain('Most successful matchups')
     expect(html).toContain('Matches: 300')
     expect(CYRILLIC.test(html)).toBe(false)
   })
 
   it('русская версия без английских подписей матчапов', () => {
-    const html = render(<HeroMatchups heroId={11} rows={QUALIFIED} state="ready" />, 'ru')
-    expect(html).not.toContain('Five most successful matchups')
+    const html = render(<HeroMatchups sample={{ days: 90, rows: QUALIFIED }} state="ready" />, 'ru')
+    expect(html).not.toContain('Most successful matchups')
     expect(CYRILLIC.test(html)).toBe(true)
+  })
+
+  it('английская версия объясняет малую выборку', () => {
+    const html = render(<HeroMatchups sample={{ days: 365, rows: [row(2, 45, 20)] }} state="ready" />, 'en')
+    expect(html).toContain('Most-played matchups')
+    expect(html).toContain('win rates below are based on small samples')
   })
 })

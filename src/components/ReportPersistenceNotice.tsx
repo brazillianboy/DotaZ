@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react'
 
-import { ANALYSIS_RULES_VERSION } from '../lib/analysisRules'
 import type { ReportSaveState } from '../lib/matchReportFlow'
-import { rulesVersionNotice, type MatchReportView, type ReportRefreshSkipReason } from '../lib/matchReports'
+import type { MatchReportView } from '../lib/matchReports'
 import { localizeLimitation } from '../i18n/analysisText'
 import { useI18n } from '../i18n/I18nContext'
 import type { TranslationKey } from '../i18n/translations'
@@ -20,16 +19,7 @@ interface ReportPersistenceNoticeProps {
 interface SavePresentation {
   badge: TranslationKey
   badgeClass: string
-  summary: TranslationKey
-  alert: string | null
-}
-
-/** Пояснение к случаю, когда сохранённый отчёт не обновлялся подробными данными. */
-const REFRESH_SKIP_SUMMARY: Record<ReportRefreshSkipReason, TranslationKey> = {
-  'not-usable': 'persistence.refreshSkipped.notUsable',
-  'stored-detailed': 'persistence.refreshSkipped.storedDetailed',
-  'not-detailed': 'persistence.refreshSkipped.notDetailed',
-  'worse-data': 'persistence.refreshSkipped.worseData',
+  summary?: TranslationKey
 }
 
 /**
@@ -42,78 +32,60 @@ function describeSave(save: ReportSaveState): SavePresentation {
       return {
         badge: 'persistence.stored.badge',
         badgeClass: 'badge badge--ok',
-        summary: 'persistence.stored.summary',
-        alert: null,
       }
     case 'saved':
       return {
         badge: 'persistence.saved.badge',
         badgeClass: 'badge badge--ok',
-        summary: 'persistence.saved.summary',
-        alert: null,
       }
     case 'conflict-resolved':
       return {
         badge: 'persistence.conflict.badge',
         badgeClass: 'badge badge--ok',
-        summary: 'persistence.conflict.summary',
-        alert: null,
       }
     case 'guest':
       return {
         badge: 'persistence.guest.badge',
         badgeClass: 'badge badge--warn',
         summary: 'persistence.guest.summary',
-        alert: null,
       }
     case 'no-database':
       return {
         badge: 'persistence.noDatabase.badge',
         badgeClass: 'badge badge--warn',
-        summary: 'persistence.noDatabase.summary',
-        alert: save.message,
       }
     case 'database-error':
       return {
         badge: 'persistence.failed.badge',
         badgeClass: 'badge badge--warn',
-        summary: 'persistence.failed.summary',
-        alert: save.error.message,
       }
     case 'unresolved':
       return {
         badge: 'persistence.unresolved.badge',
         badgeClass: 'badge badge--warn',
         summary: 'persistence.unresolved.summary',
-        alert: save.message,
       }
     case 'save-failed':
       return {
         badge: 'persistence.failed.badge',
         badgeClass: 'badge badge--warn',
-        summary: 'persistence.failed.summary',
-        alert: save.error.message,
       }
     case 'refreshed':
       return {
         badge: 'persistence.refreshed.badge',
         badgeClass: 'badge badge--ok',
-        summary: 'persistence.refreshed.summary',
-        alert: null,
       }
     case 'refresh-skipped':
       return {
         badge: 'persistence.refreshSkipped.badge',
         badgeClass: 'badge badge--warn',
-        summary: REFRESH_SKIP_SUMMARY[save.reason],
-        alert: null,
+        summary: save.reason === 'not-detailed' ? 'persistence.refreshSkipped.notDetailed' : undefined,
       }
     case 'refresh-failed':
       return {
         badge: 'persistence.failed.badge',
         badgeClass: 'badge badge--warn',
         summary: 'persistence.refreshFailed.summary',
-        alert: save.error.message,
       }
   }
 }
@@ -122,8 +94,7 @@ function describeSave(save: ReportSaveState): SavePresentation {
  * Панель состояния личного отчёта (Task 11).
  *
  * Сообщение «сохранено» показывается только при подтверждённой записи в базе.
- * Отдельно выводятся: частичность данных, версия правил (и расхождение с текущей),
- * источник, фактические временные метки и ограничения снимка.
+ * Панель показывает статус, дату сохранения и доступные действия.
  */
 export default function ReportPersistenceNotice({
   view,
@@ -135,12 +106,6 @@ export default function ReportPersistenceNotice({
   const { t, locale, formatDateTime } = useI18n()
   const isPartial = view.status === 'partial'
   const presentation = describeSave(save)
-  const summary =
-    save.kind === 'saved' && isPartial
-      ? t('persistence.saved.summaryPartial')
-      : t(presentation.summary)
-  const versionNotice = rulesVersionNotice(view.rulesVersion, ANALYSIS_RULES_VERSION)
-  const fetchedAt = formatDateTime(view.fetchedAt)
   const savedAt = formatDateTime(view.updatedAt ?? view.createdAt)
   const canRetry =
     (save.kind === 'save-failed' || save.kind === 'database-error') && onRetrySave !== undefined
@@ -152,19 +117,10 @@ export default function ReportPersistenceNotice({
       </h2>
 
       <p className={presentation.badgeClass}>{t(presentation.badge)}</p>
-      <p className="stub__text">{summary}</p>
-
-      {presentation.alert !== null && (
-        <p className="auth-alert auth-alert--error" role="alert">
-          {presentation.alert}
-        </p>
-      )}
+      {presentation.summary && <p className="stub__text">{t(presentation.summary)}</p>}
 
       {save.kind === 'guest' && loginLink !== undefined && (
-        <>
-          <p className="stub__text">{t('persistence.guest.loginHint')}</p>
-          <p>{loginLink}</p>
-        </>
+        <p>{loginLink}</p>
       )}
 
       {isPartial && (
@@ -173,24 +129,8 @@ export default function ReportPersistenceNotice({
         </p>
       )}
 
-      <ul className="stub__list">
-        <li>
-          {t('persistence.rulesVersionLabel')} <strong>{view.rulesVersion}</strong>
-        </li>
-        <li>
-          {t('persistence.sourceLabel')} <strong>{view.source}</strong>
-        </li>
-        {fetchedAt !== null && <li>{t('persistence.fetchedAt', { value: fetchedAt })}</li>}
-        {view.id !== null && savedAt !== null && (
-          <li>{t('persistence.savedAt', { value: savedAt })}</li>
-        )}
-        {view.id !== null && <li>{t('persistence.reportId', { id: view.id })}</li>}
-      </ul>
-
-      {versionNotice !== null && (
-        <p className="report-notice__note" role="note">
-          {versionNotice}
-        </p>
+      {view.id !== null && savedAt !== null && (
+        <p className="stub__hint">{t('persistence.savedAt', { value: savedAt })}</p>
       )}
 
       {view.limitations.length > 0 && (

@@ -59,7 +59,7 @@ export default function ProfileSavedAnalyses({ state, onRetry }: ProfileSavedAna
 
         {state.status === 'unavailable' && (
           <p className="profile-note" role="note">
-            {state.message}
+            {t('profile.saved.error')}
           </p>
         )}
 
@@ -68,7 +68,6 @@ export default function ProfileSavedAnalyses({ state, onRetry }: ProfileSavedAna
             <p className="profile-note profile-note--warn" role="alert">
               {t('profile.saved.error')}
             </p>
-            <p className="profile-note">{state.message}</p>
             <button type="button" className="btn btn--ghost" onClick={onRetry}>
               {t('profile.retry')}
             </button>

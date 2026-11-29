@@ -2,6 +2,7 @@ import type { TranslationKey } from '../i18n/translations'
 import type { NormalizedPlayer } from '../types/match'
 import {
   compareLaningWithBenchmark,
+  hasDisplayableComparison,
   type BenchmarkMetricKey,
   type BenchmarkSnapshot,
   type MetricComparison,
@@ -154,8 +155,10 @@ function metricParams(
   const params: Record<string, string | number> = { patch }
   if (comparison.actual !== null) params.actual = comparison.actual
   if (comparison.median !== null) params.median = comparison.median
-  if (comparison.p25 !== null) params.p25 = comparison.p25
-  if (comparison.p75 !== null) params.p75 = comparison.p75
+  if (!small && comparison.p25 !== null && comparison.p75 !== null) {
+    params.p25 = comparison.p25
+    params.p75 = comparison.p75
+  }
   params.sample = comparison.sampleSize
   params.small = small ? 1 : 0
   return params
@@ -165,8 +168,10 @@ function metricEvidence(comparison: MetricComparison, patch: string): InsightEvi
   const evidence: InsightEvidence = { sampleSize: comparison.sampleSize, benchmarkPatch: patch }
   if (comparison.actual !== null) evidence.actual = comparison.actual
   if (comparison.median !== null) evidence.benchmarkMedian = comparison.median
-  if (comparison.p25 !== null) evidence.benchmarkP25 = comparison.p25
-  if (comparison.p75 !== null) evidence.benchmarkP75 = comparison.p75
+  if (comparison.status === 'full') {
+    if (comparison.p25 !== null) evidence.benchmarkP25 = comparison.p25
+    if (comparison.p75 !== null) evidence.benchmarkP75 = comparison.p75
+  }
   return evidence
 }
 
@@ -236,7 +241,7 @@ export function buildFarmingInsight(
 
 /**
  * Находки по подтверждённым событиям матча (без нормативов): смерти и убийства
- * в первые 15 минут. Причины событий в данных отсутствуют, поэтому они не
+ * за интервал отчёта. Причины событий в данных отсутствуют, поэтому они не
  * называются «ошибками позиционирования» и подобными.
  */
 export function buildEventInsights(player: NormalizedPlayer): PlayerInsight[] {
@@ -353,7 +358,7 @@ export function buildPlayerInsights({
       },
       { lastHits: laning.lastHits, gold: laning.gold, xp: laning.xp },
     )
-    if (comparison.status === 'ready' && comparison.metrics !== null) {
+    if (comparison.metrics !== null && hasDisplayableComparison(comparison)) {
       benchmarkUsed = true
       benchmarkPatch = benchmark.patch
       const lastHits = comparison.metrics.lastHits

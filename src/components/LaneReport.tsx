@@ -122,16 +122,10 @@ export default function LaneReport({ player }: LaneReportProps) {
             {hiddenCount > 0 && (
               <p className="stub__hint">{t('laning.purchasesHidden', { count: hiddenCount })}</p>
             )}
-            {purchases !== null && <p className="stub__hint">{t('laning.purchasesNote')}</p>}
           </div>
         </>
       )}
 
-      <p className="stub__hint">{t('laning.hintShort', { interval })}</p>
-      <details className="technical-details">
-        <summary>{t('common.technicalDetails')}</summary>
-        <p className="stub__hint">{t('laning.hint', { interval })}</p>
-      </details>
     </section>
   )
 }

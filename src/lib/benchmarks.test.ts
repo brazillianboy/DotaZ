@@ -144,6 +144,14 @@ describe('parseBenchmarkSnapshot — валидация', () => {
     expect(parseBenchmarkSnapshot({ ...makeSnapshot(), buckets: 'nope' }).ok).toBe(false)
   })
 
+  it('отклоняет нормативы за весь матч, 10 минут и неверный индекс 15-й минуты', () => {
+    const { interval } = makeSnapshot()
+    expect(parseBenchmarkSnapshot(makeSnapshot({ interval: { ...interval, minutes: 35 } })).ok).toBe(false)
+    expect(parseBenchmarkSnapshot(makeSnapshot({ interval: { ...interval, minutes: 10 } })).ok).toBe(false)
+    expect(parseBenchmarkSnapshot(makeSnapshot({ interval: { ...interval, arrayIndex: 15 } })).ok).toBe(false)
+    expect(parseBenchmarkSnapshot({ hero_id: 6, result: { gold_per_min: [{ percentile: 0.5, value: 500 }] } }).ok).toBe(false)
+  })
+
   it('isLaneRole принимает только 1–4', () => {
     expect([1, 2, 3, 4].every((role) => isLaneRole(role))).toBe(true)
     expect(isLaneRole(0)).toBe(false)

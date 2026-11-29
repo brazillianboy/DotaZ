@@ -128,7 +128,7 @@ function TeamTable({ team, title, players, selectedSlot, onSelect }: TeamTablePr
       {players.length === 0 ? (
         <p className="stub__text">{t('team.noPlayers')}</p>
       ) : (
-        <div className="table-scroll">
+        <div className="table-scroll" role="region" tabIndex={0} aria-labelledby={`team-${teamClass}-title`}>
           <table className="team-table__table">
             <caption className="visually-hidden">{t('team.tableLabel', { team: title })}</caption>
             <thead>

@@ -1,6 +1,7 @@
 import { Route, Routes } from 'react-router-dom'
 
 import AppLayout from './components/AppLayout'
+import AboutPage from './pages/AboutPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import AuthConfirmPage from './pages/AuthConfirmPage'
 import HistoryPage from './pages/HistoryPage'
@@ -17,7 +18,7 @@ import SteamCallbackPage from './pages/SteamCallbackPage'
 
 /**
  * Маршрутизация приложения (Tasks 2–4, расширение Task 20A).
- * Публичные маршруты: `/`, `/login`, `/register`, `/auth/confirm`, `/heroes`,
+ * Публичные маршруты: `/`, `/about`, `/login`, `/register`, `/auth/confirm`, `/heroes`,
  * `/matches/:matchId`, `/auth/steam/callback`. Приватные маршруты: `/history` и
  * `/profile` — только после подтверждения сессии (Task 4, Task 20A).
  */
@@ -26,6 +27,7 @@ export default function App() {
     <Routes>
       <Route element={<AppLayout />}>
         <Route index element={<HomePage />} />
+        <Route path="about" element={<AboutPage />} />
         <Route path="login" element={<LoginPage />} />
         <Route path="register" element={<RegisterPage />} />
         <Route path="auth/confirm" element={<AuthConfirmPage />} />

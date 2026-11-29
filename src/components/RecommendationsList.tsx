@@ -37,7 +37,6 @@ export default function RecommendationsList({ recommendations, note }: Recommend
               <p className="observation__text">{recommendation.text}</p>
               <p className="observation__meta">
                 <span>{t('common.sourceLabel', { source: 'OpenDota' })}</span>
-                <span>{t('analysis.ruleLabel', { ruleId: recommendation.rule_id })}</span>
               </p>
             </li>
           ))}

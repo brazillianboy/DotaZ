@@ -155,7 +155,6 @@ export default function LoginPage() {
               <p className="auth-divider" aria-hidden="true">
                 {t('auth.steam.orEmail')}
               </p>
-              <p className="auth-hint">{t('auth.steam.legacyNote')}</p>
 
               <form className="auth-form" onSubmit={handleSubmit} noValidate>
               {error && (

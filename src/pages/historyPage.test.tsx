@@ -51,7 +51,6 @@ describe('HistoryPage — начальное состояние', () => {
   it('показывает заголовок страницы и статус загрузки, пока сессия не подтверждена', () => {
     const html = renderPage({ loading: true })
     expect(html).toContain('История анализов')
-    expect(html).toContain('Личные данные')
     expect(html).toContain('Загружаем историю анализов…')
     expect(html).toContain('aria-busy="true"')
   })
@@ -62,10 +61,6 @@ describe('HistoryPage — начальное состояние', () => {
     expect(html).not.toContain('9007760151')
   })
 
-  it('объясняет, что отчёты доступны только владельцу аккаунта', () => {
-    const html = renderPage({ loading: false, user: null })
-    expect(html).toContain('только вашему аккаунту')
-  })
 })
 
 describe('Task 12: ограничения безопасности по исходникам', () => {

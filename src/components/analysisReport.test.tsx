@@ -36,21 +36,20 @@ function buildMatch(playersRaw: unknown[]): NormalizedMatch {
 }
 
 describe('EvidenceList — наблюдения и подтверждения', () => {
-  it('рендерит текст, метку «Наблюдение, не оценка», источник, период и подтверждения', () => {
+  it('показывает наблюдения, источник и период без имён полей OpenDota', () => {
     const match = buildMatch([RAW_PLAYER])
     const analysis = analyzePlayer(match, match.players[0])
     const html = renderToStaticMarkup(<EvidenceList observations={analysis.observations} />)
 
     expect(html).toContain('Наблюдения')
-    expect(html).toContain('Наблюдение, не оценка')
     expect(html).toContain('Источник: OpenDota')
     expect(html).toContain('Период: 00:00–15:00')
     expect(html).toContain('Период: весь матч')
     // Тексты наблюдений и подтверждения
-    expect(html).toContain('Добивания к 15:00 (lh_t[15]) — 86.')
-    expect(html).toContain('lh_t[15]')
+    expect(html).toContain('Добивания к 15:00 — 86.')
+    expect(html).not.toContain('lh_t[15]')
     expect(html).toContain('5860')
-    expect(html).toContain('lane_efficiency_pct')
+    expect(html).not.toContain('lane_efficiency_pct')
   })
 
   it('без наблюдений показывает сообщение о недостатке данных', () => {
@@ -88,13 +87,29 @@ describe('AnalysisReport — контейнер секции анализа', ()
     expect(html).toContain('Выберите участника')
   })
 
-  it('показывает версию правил и все три секции', () => {
+  it('показывает три секции без служебной версии правил', () => {
     const match = buildMatch([RAW_PLAYER])
     const html = renderToStaticMarkup(<AnalysisReport match={match} player={match.players[0]} />)
-    expect(html).toContain('Версия правил анализа: 1.1.0')
+    expect(html).not.toContain('Версия правил анализа')
     expect(html).toContain('Наблюдения')
     expect(html).toContain('Рекомендации')
     expect(html).toContain('Ограничения анализа')
+  })
+
+  it('на странице матча сохраняет факты отчёта и оставляет статус нормативов Task 17', () => {
+    const match = buildMatch([RAW_PLAYER])
+    const player = match.players[0]
+    const stored = analyzePlayer(match, player)
+    const storedBeforeRender = structuredClone(stored)
+    const html = renderToStaticMarkup(
+      <AnalysisReport match={match} player={player} analysis={stored} hasPlayerInsights />,
+    )
+
+    expect(html).toContain('Добивания к 15:00')
+    expect(html).not.toContain('Ограничения анализа')
+    expect(html).not.toContain('Нормы героя и роли не подтверждены')
+    expect(html).not.toContain('Объективные рекомендации недоступны')
+    expect(stored).toEqual(storedBeforeRender)
   })
 
   it('обновляет содержимое при выборе другого игрока', () => {

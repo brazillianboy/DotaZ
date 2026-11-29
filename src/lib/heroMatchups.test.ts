@@ -14,7 +14,7 @@ import {
 /**
  * Матчапы героя (Task 19).
  *
- * Проверяются: строгий разбор ответа OpenDota, порог выборки 100 матчей,
+ * Проверяются: строгий разбор ответа OpenDota, порог выборки 50 матчей,
  * две непересекающиеся группы по пять соперников, детерминированные тай-брейки
  * и честные состояния при нехватке данных.
  */
@@ -61,10 +61,10 @@ describe('разбор матчапов', () => {
 })
 
 describe('ранжирование матчапов', () => {
-  it('пара с 99 матчами исключается, с 100 — попадает', () => {
-    const ranked = rankMatchups([row(2, 99, 99), row(3, HERO_MATCHUPS_MIN_GAMES, 50)])
+  it('пара с 49 матчами исключается, с 50 — попадает', () => {
+    const ranked = rankMatchups([row(2, 49, 49), row(3, HERO_MATCHUPS_MIN_GAMES, 25)])
     expect(ranked.qualifiedCount).toBe(1)
-    expect(ranked.strongest).toEqual([row(3, 100, 50)])
+    expect(ranked.strongest).toEqual([row(3, 50, 25)])
     expect(ranked.strongest.some((item) => item.opponentId === 2)).toBe(false)
   })
 
@@ -81,54 +81,100 @@ describe('ранжирование матчапов', () => {
     expect(overlap).toEqual([])
     expect(ranked.weakest[0].winRate).toBeLessThan(ranked.strongest[0].winRate)
     expect(ranked.limitedCoverage).toBe(false)
-    expect(ranked.weakestLimited).toBe(false)
   })
 
   it('равный винрейт разрешается выборкой, затем ID соперника', () => {
     const ranked = rankMatchups([row(9, 200, 100), row(4, 400, 200), row(7, 200, 100)])
-    expect(ranked.strongest.map((item) => item.opponentId)).toEqual([4, 7, 9])
+    expect(ranked.strongest.map((item) => item.opponentId)).toEqual([4, 7])
+    expect(ranked.weakest.map((item) => item.opponentId)).toEqual([9])
   })
 
   it('без пар выше порога рейтинг не строится', () => {
-    const ranked = rankMatchups([row(2, 98, 50), row(3, 40, 20)])
+    const ranked = rankMatchups([row(2, 48, 25), row(3, 40, 20)])
     expect(ranked).toEqual({
       strongest: [],
       weakest: [],
       qualifiedCount: 0,
-      weakestLimited: true,
       limitedCoverage: true,
     })
   })
 
-  it('при семи подходящих парах слабейшая группа короче пяти', () => {
+  it('семь подходящих пар делятся между обеими группами', () => {
     const rows = Array.from({ length: 7 }, (_unused, index) => row(index + 2, 150, 70 + index))
     const ranked = rankMatchups(rows)
-    expect(ranked.strongest).toHaveLength(5)
-    expect(ranked.weakest).toHaveLength(2)
-    expect(ranked.weakestLimited).toBe(true)
+    expect(ranked.strongest).toHaveLength(4)
+    expect(ranked.weakest).toHaveLength(3)
     expect(ranked.limitedCoverage).toBe(true)
   })
+
+  it('две пары распределяются по разным группам', () => {
+    const ranked = rankMatchups([row(2, 50, 20), row(3, 50, 35)])
+    expect(ranked.strongest).toEqual([row(3, 50, 35)])
+    expect(ranked.weakest).toEqual([row(2, 50, 20)])
+  })
 })
+
+function explorerRows(first90: number, second90: number, second180 = 70) {
+  return {
+    rows: [
+      { hero_id: 3, games_90: first90, wins_90: 30, games_180: 80, wins_180: 40, games_365: 95, wins_365: 50 },
+      { hero_id: 4, games_90: second90, wins_90: 20, games_180: second180, wins_180: 25, games_365: 90, wins_365: 35 },
+    ],
+  }
+}
 
 describe('загрузка матчапов', () => {
   it('успешный ответ кешируется, сбой не кешируется как данные', async () => {
     resetHeroMatchupsCache()
     let calls = 0
-    const fetcher = async (): Promise<unknown> => {
+    const fetcher = async (url: string): Promise<unknown> => {
       calls += 1
-      return [{ hero_id: 2, games_played: 150, wins: 80 }]
+      expect(new URL(url).searchParams.get('sql')).toContain("interval '90 days'")
+      return explorerRows(60, 55)
     }
     const first = await loadHeroMatchups(2, { fetcher })
     const second = await loadHeroMatchups(2, { fetcher })
-    expect(first).toEqual([row(2, 150, 80)])
+    expect(first).toEqual({ days: 90, rows: [row(3, 60, 30), row(4, 55, 20)] })
     expect(second).toEqual(first)
     expect(calls).toBe(1)
+  })
+
+  it('увеличивает период только когда нельзя заполнить обе группы', async () => {
+    resetHeroMatchupsCache()
+    const halfYear = await loadHeroMatchups(2, { fetcher: async () => explorerRows(60, 40) })
+    const year = await loadHeroMatchups(1, { fetcher: async () => explorerRows(60, 40, 45) })
+    expect(halfYear).toEqual({ days: 180, rows: [row(3, 80, 40), row(4, 70, 25)] })
+    expect(year).toEqual({ days: 365, rows: [row(3, 95, 50), row(4, 90, 35)] })
   })
 
   it('сбой провайдера возвращает null, а не пустой список', async () => {
     resetHeroMatchupsCache()
     const failing = async (): Promise<unknown> => null
     expect(await loadHeroMatchups(11, { fetcher: failing })).toBeNull()
+  })
+
+  it('некорректный ответ не кешируется как пустой список', async () => {
+    resetHeroMatchupsCache()
+    expect(await loadHeroMatchups(11, { fetcher: async () => ({ error: 'unavailable' }) })).toBeNull()
+    expect(await loadHeroMatchups(11, {
+      fetcher: async () => [{ hero_id: 2, games_played: 75, wins: 34 }],
+    })).toEqual({ days: 365, rows: [row(2, 75, 34)] })
+  })
+
+  it('отменённый запрос не блокирует загрузку того же героя', async () => {
+    resetHeroMatchupsCache()
+    const controller = new AbortController()
+    const result = await loadHeroMatchups(11, {
+      signal: controller.signal,
+      fetcher: async () => {
+        controller.abort()
+        return []
+      },
+    })
+    expect(result).toBeNull()
+    expect(await loadHeroMatchups(11, {
+      fetcher: async () => [{ hero_id: 2, games_played: 75, wins: 34 }],
+    })).toEqual({ days: 365, rows: [row(2, 75, 34)] })
   })
 
   it('некорректный ID героя не приводит к запросу', async () => {

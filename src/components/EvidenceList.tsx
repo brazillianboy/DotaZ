@@ -34,29 +34,12 @@ export default function EvidenceList({ observations }: EvidenceListProps) {
             return (
               <li className="observation" key={observation.rule_id}>
                 <p className="observation__text">{localized.text}</p>
-                {!localized.localized && (
-                  <p className="stub__hint">
-                    {t('analysis.translationUnavailable', {
-                      ruleId: observation.rule_id,
-                      ruleVersion: observation.rule_version,
-                    })}
-                  </p>
-                )}
                 <p className="observation__meta">
-                  <span className="badge badge--warn">{t('analysis.notAnAssessment')}</span>
                   <span>{t('common.sourceLabel', { source: observation.source })}</span>
                   <span>
                     {t('common.periodLabel', { period: localizePeriod(observation.period, locale) })}
                   </span>
                 </p>
-                <ul className="observation__evidence">
-                  {observation.evidence.map((item) => (
-                    <li key={`${item.field}-${item.period}`}>
-                      <span className="observation__field">{item.field}</span>
-                      <span className="observation__value">{String(item.value)}</span>
-                    </li>
-                  ))}
-                </ul>
               </li>
             )
           })}

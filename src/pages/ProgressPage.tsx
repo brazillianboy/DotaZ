@@ -51,6 +51,21 @@ const METRIC_LABEL_KEYS: Record<ProgressMetricKey, TranslationKey> = {
   deaths_15: 'progress.metric.deaths_15',
 }
 
+const OBSERVATION_LABEL_KEYS: Record<string, TranslationKey> = {
+  kda: 'progress.metric.kda',
+  last_hits_at_10: 'progress.metric.last_hits',
+  last_hits_at_15: 'progress.metric.last_hits',
+  kills_deaths_first_10: 'progress.observations.killsDeaths',
+  kills_deaths_first_15: 'progress.observations.killsDeaths',
+  gold_at_10: 'progress.observations.gold',
+  gold_at_15: 'progress.observations.gold',
+  xp_at_10: 'progress.observations.xp',
+  xp_at_15: 'progress.observations.xp',
+  purchases_first_10: 'progress.observations.purchases',
+  purchases_first_15: 'progress.observations.purchases',
+  lane_efficiency_pct: 'laning.efficiency',
+}
+
 type ProgressState =
   | { status: 'loading' }
   | { status: 'waiting-auth' }
@@ -282,11 +297,9 @@ const directionText = (direction: TrendDirection): string => {
   return (
     <section className="page page--progress" aria-busy={state.status === 'loading'}>
       <div className="container">
-        <div className="progress-page__head">
-          <span className="badge badge--warn">{t('progress.badge')}</span>
+        <header className="progress-page__head panel">
           <h1 className="stub__title">{t('progress.title')}</h1>
-          <p className="stub__text">{t('progress.lead')}</p>
-        </div>
+        </header>
 
         {state.status === 'loading' && (
           <div className="stub__panel panel">
@@ -338,7 +351,6 @@ const directionText = (direction: TrendDirection): string => {
             <p className="stub__text" role="alert">
               {t('progress.error')}
             </p>
-            <p className="auth-alert auth-alert--error">{state.error.message}</p>
             <div className="stub__actions">
               <button type="button" className="btn btn--primary" onClick={() => void load()}>
                 {t('progress.retry')}
@@ -422,7 +434,7 @@ const directionText = (direction: TrendDirection): string => {
                 {chronologicalReports(reports).map((report) => {
                   const checked = selected.has(report.matchId)
                   return (
-                    <li className="progress-select__item" key={report.matchId}>
+                    <li className="progress-select__item" key={report.matchId} data-selected={checked}>
                       <label className="progress-select__label">
                         <input
                           className="progress-select__checkbox"
@@ -436,13 +448,10 @@ const directionText = (direction: TrendDirection): string => {
                             {t('history.matchTitle', { id: report.matchId })} · {dateLabel(report.startTime)}
                           </span>
                         </span>
-                        <Link
-                          className="btn btn--ghost progress-select__open"
-                          to={`/matches/${report.matchId}`}
-                        >
-                          {t('progress.comparison.open')}
-                        </Link>
                       </label>
+                      <Link className="btn btn--ghost progress-select__open" to={`/matches/${report.matchId}`}>
+                        {t('progress.comparison.open')}
+                      </Link>
                     </li>
                   )
                 })}
@@ -463,7 +472,7 @@ const directionText = (direction: TrendDirection): string => {
                   {t('progress.select.onlyOne')}
                 </p>
               ) : (
-                <div className="progress-scroll">
+                <div className="progress-scroll" tabIndex={0} role="region" aria-labelledby="progress-comparison-title">
                   <table className="progress-table">
                     <caption className="visually-hidden">{t('progress.comparison.title')}</caption>
                     <thead>
@@ -533,7 +542,7 @@ const directionText = (direction: TrendDirection): string => {
                 </p>
               ) : (
                 <>
-                  <div className="progress-scroll">
+                  <div className="progress-scroll" tabIndex={0} role="region" aria-labelledby="progress-laning-title">
                     <table className="progress-table">
                       <caption className="visually-hidden">{t('progress.laning.title')}</caption>
                       <thead>
@@ -584,7 +593,6 @@ const directionText = (direction: TrendDirection): string => {
                 <h2 className="progress-section__title" id="progress-trend-title">
                   {t('progress.trend.title')}
                 </h2>
-                <p className="stub__hint">{t('progress.trend.lead')}</p>
               </header>
 
               <div className="progress-filter" role="group" aria-label={t('progress.filter.title')}>
@@ -691,7 +699,6 @@ const directionText = (direction: TrendDirection): string => {
                 <h2 className="progress-section__title" id="progress-observations-title">
                   {t('progress.observations.title')}
                 </h2>
-                <p className="stub__hint">{t('progress.observations.lead')}</p>
               </header>
 
               {recurring.length === 0 ? (
@@ -703,14 +710,9 @@ const directionText = (direction: TrendDirection): string => {
                   {recurring.map((group) => (
                     <li className="progress-observation" key={group.ruleId}>
                       <div className="progress-observation__head">
-                        <code className="progress-observation__rule">
-                          {group.ruleVersion === null
-                            ? group.ruleId
-                            : t('progress.observations.ruleVersion', {
-                                ruleId: group.ruleId,
-                                version: group.ruleVersion,
-                              })}
-                        </code>
+                        <strong>
+                          {t(OBSERVATION_LABEL_KEYS[group.metric] ?? 'progress.observations.unknownMetric')}
+                        </strong>
                         <span className="progress-observation__count">
                           {t('progress.observations.occurrences', {
                             count: group.count,
@@ -719,7 +721,7 @@ const directionText = (direction: TrendDirection): string => {
                         </span>
                       </div>
                       <p className="progress-observation__metric">
-                        {group.metric} · {localizePeriod(group.period, locale)}
+                        {localizePeriod(group.period, locale)}
                       </p>
                       <p className="progress-observation__supporting">
                         {t('progress.observations.supporting', { matches: group.matchIds.join(', ') })}

@@ -1,7 +1,8 @@
 // Adapted from React Bits (David Haz), MIT + Commons Clause. See LICENSE.md.
 // https://reactbits.dev/components/specular-button
 
-import { useEffect, useRef, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useSyncExternalStore, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+import { Link, type LinkProps } from 'react-router-dom';
 
 import './SpecularButton.css';
 
@@ -10,7 +11,7 @@ const TAU = Math.PI * 2;
 
 export type SpecularButtonSize = 'sm' | 'md' | 'lg';
 
-export interface SpecularButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children' | 'type'> {
+interface SpecularAppearance {
   children?: ReactNode;
   size?: SpecularButtonSize;
   radius?: number;
@@ -31,7 +32,23 @@ export interface SpecularButtonProps extends Omit<ButtonHTMLAttributes<HTMLButto
   proximity?: number;
   autoAnimate?: boolean;
   animated?: boolean;
-  type?: 'button' | 'submit' | 'reset';
+}
+
+export type SpecularButtonProps = SpecularAppearance & (
+  | (ButtonHTMLAttributes<HTMLButtonElement> & { to?: never })
+  | (LinkProps & { disabled?: never })
+);
+
+const pointerEffects = '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)';
+
+function subscribeToPointerEffects(onChange: () => void) {
+  const media = window.matchMedia(pointerEffects);
+  media.addEventListener('change', onChange);
+  return () => media.removeEventListener('change', onChange);
+}
+
+function readPointerEffects() {
+  return window.matchMedia(pointerEffects).matches;
 }
 
 type Settings = {
@@ -231,16 +248,14 @@ const SpecularButton = ({
   proximity = 250,
   autoAnimate = false,
   animated = true,
-  disabled = false,
-  onClick,
   className = '',
-  type = 'button',
   style,
   ...rest
 }: SpecularButtonProps) => {
-  const buttonRef = useRef<HTMLButtonElement>(null);
+  const buttonRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wakeRef = useRef<(() => void) | null>(null);
+  const canAnimate = useSyncExternalStore(subscribeToPointerEffects, readPointerEffects, () => false) && animated;
   const settings: Settings = {
     radius: Math.max(0, radius),
     lineColor: String(lineColor),
@@ -255,13 +270,13 @@ const SpecularButton = ({
     followMouse,
     proximity: Math.max(1, proximity),
     autoAnimate,
-    disabled
+    disabled: rest.disabled ?? false
   };
   const settingsRef = useRef(settings);
   settingsRef.current = settings;
 
   useEffect(() => {
-    if (!animated) return undefined;
+    if (!canAnimate) return undefined;
     const button = buttonRef.current;
     const canvas = canvasRef.current;
     const gl = canvas?.getContext('webgl2', {
@@ -470,35 +485,36 @@ const SpecularButton = ({
       gl.deleteProgram(program);
       if (!canvas.isConnected) gl.getExtension('WEBGL_lose_context')?.loseContext();
     };
-  }, [animated]);
+  }, [canAnimate]);
 
   useEffect(() => {
     wakeRef.current?.();
   });
 
-  return (
-    <button
-      ref={buttonRef}
-      type={type}
-      disabled={disabled}
-      onClick={onClick}
-      className={`specular-button specular-button--${size}${className ? ` ${className}` : ''}`}
-      style={
-        {
-          '--sb-radius': `${radius}px`,
-          '--sb-tint': tint,
-          '--sb-tint-opacity': tintOpacity,
-          '--sb-blur': `${blur}px`,
-          '--sb-text-color': textColor,
-          ...style
-        } as CSSProperties
-      }
-      {...rest}
-    >
-      {animated && <canvas ref={canvasRef} className="specular-button__light" aria-hidden="true" />}
+  const common = {
+    ref: (element: HTMLElement | null) => { buttonRef.current = element; },
+    className: `specular-button specular-button--${size}${className ? ` ${className}` : ''}`,
+    style: {
+      '--sb-radius': `${radius}px`,
+      '--sb-tint': tint,
+      '--sb-tint-opacity': tintOpacity,
+      '--sb-blur': `${blur}px`,
+      '--sb-text-color': textColor,
+      ...style
+    } as CSSProperties
+  };
+  const content = (
+    <>
+      {canAnimate && <canvas ref={canvasRef} className="specular-button__light" aria-hidden="true" />}
       <span className="specular-button__label">{children}</span>
-    </button>
+    </>
   );
+
+  if (rest.to !== undefined) {
+    return <Link {...rest} {...common}>{content}</Link>;
+  }
+
+  return <button type="button" {...rest} {...common}>{content}</button>;
 };
 
 export default SpecularButton;

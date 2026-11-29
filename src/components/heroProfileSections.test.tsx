@@ -139,7 +139,7 @@ describe('панель способностей героя', () => {
   it('врождённая способность помечена, обычная — нет', () => {
     const html = render(<HeroAbilitiesPanel data={ABILITY_DATA} state="ready" />, 'ru')
     expect(html).toContain('Врождённая')
-    expect(html).toContain('Врождённых способностей в справочнике: 1')
+    expect(html).not.toContain('Врождённых способностей в справочнике')
     // Фикстура использует реальный ключ Rubick, поэтому в RU показывается перевод.
     expect(html).toContain('Угасающая молния')
     // Ключа `rubick_innate` в словаре нет — показывается английское название источника.
@@ -155,7 +155,6 @@ describe('панель способностей героя', () => {
   it('отсутствие описания показывается fallback-текстом, способность не скрывается', () => {
     const html = render(<HeroAbilitiesPanel data={ABILITY_DATA} state="ready" />, 'ru')
     expect(html).toContain('Описание недоступно в источнике')
-    expect(html).toContain('не отдал описание')
     expect(html).toContain('70 / 140')
   })
 

@@ -6,151 +6,97 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: rgba(8, 13, 20, 0.82);
-  border-bottom: 1px solid var(--border-subtle);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  background: #0c0c13f5;
+  border-bottom: 1px solid #ffffff14;
 }
 
 .site-header__inner {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 18px;
   min-height: var(--header-h);
 }
-
-/* ---------- Бренд ---------- */
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 10px;
-  font-size: 22px;
+  gap: 8px;
+  font-size: 21px;
   font-weight: 800;
   letter-spacing: -0.3px;
   flex-shrink: 0;
 }
 
-.brand__mark svg {
-  display: block;
-}
-
-.brand__accent {
-  color: var(--accent-primary);
-}
-
-/* ---------- Панель шапки (навигация + действия) ---------- */
+.brand__mark svg { display: block; }
+.brand__accent { color: var(--accent-primary); }
 
 .site-header__panel {
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 14px;
   flex: 1;
   min-width: 0;
 }
 
-.main-nav {
-  margin-left: 8px;
-}
-
-.main-nav__list {
+.main-nav { flex: none; }
+.main-nav__list { align-items: stretch; }
+.main-nav__link {
   display: flex;
   align-items: center;
-  gap: 26px;
+  min-height: 38px;
+  padding: 6px clamp(7px, .85vw, 13px);
+  border-radius: 9px;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 650;
+  color: #dad7df;
 }
 
-.main-nav__link {
-  position: relative;
-  display: inline-block;
-  padding: 6px 2px;
-  font-size: 15px;
-  font-weight: 500;
-  color: #dbe3ef;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
+a.main-nav__link:hover,
+.lang-select__option:hover { background-color: #ffffff0d; }
 
-.main-nav__link:hover {
-  color: var(--accent-hover);
-}
+.main-nav__link[aria-current='page'],
+.main-nav__link[aria-current='location'] { color: #fff; }
 
-.main-nav__link.active {
-  color: var(--accent-primary);
-  font-weight: 600;
-}
-
-.main-nav__link.active::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -8px;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--accent-primary);
-}
-
-.main-nav__link--disabled {
-  color: rgba(219, 227, 239, 0.42);
-  cursor: default;
-}
-
-.main-nav__link--disabled:hover {
-  color: rgba(219, 227, 239, 0.42);
-}
-
-/* ---------- Правая часть шапки ---------- */
+.main-nav__link--disabled { color: #a39ba8; }
 
 .header-actions {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 12px;
+  min-width: 0;
+  gap: 7px;
   margin-left: auto;
 }
 
-/* ---------- Переключатель языка RU/EN (Task 13) ---------- */
-
-.lang-select {
+.site-header .header-account {
   display: inline-flex;
+  justify-content: center;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-}
-
-.lang-select__option {
-  min-width: 40px;
-  padding: 6px 10px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--text-secondary);
+  min-width: 0;
+  min-height: 42px;
+  padding: 8px 11px;
+  border: 1px solid #ffffff27;
+  border-radius: 9px;
+  background: linear-gradient(#28242f, #191720);
+  color: #f8f4f8;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  line-height: 1.2;
+  white-space: nowrap;
 }
 
-.lang-select__option:hover {
-  color: var(--text-primary);
-  background: rgba(255, 255, 255, 0.08);
+.site-header .header-account--accent {
+  border-color: #d65567;
+  background: linear-gradient(#922941, #611b2c);
+  --sb-text-color: #fff;
 }
 
-.lang-select__option:focus-visible {
-  outline: 2px solid #ef3038;
-  outline-offset: 2px;
-}
+.site-header .header-account:not(:disabled):hover { border-color: #ff899a; }
 
-.lang-select__option--active {
-  color: #ffffff;
-  background: #c2242c;
-}
-
-/* ---------- Кнопка мобильного меню ---------- */
+.header-account--logout { cursor: pointer; }
+.header-account--logout:disabled { opacity: .65; cursor: progress; }
 
 .nav-toggle {
   display: none;
@@ -159,47 +105,34 @@
   width: 44px;
   height: 44px;
   margin-left: auto;
-  border: 1px solid rgba(255, 255, 255, 0.18);
+  border: 1px solid #ffffff29;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
+  background: #ffffff0b;
   color: var(--text-primary);
   cursor: pointer;
 }
 
-/* ---------- Индикатор аккаунта и состояние авторизации (Task 3) ---------- */
+.nav-toggle__icon { display: flex; }
+
+.site-header :is(a, button):focus-visible {
+  outline: 2px solid #ff9eac;
+  outline-offset: 2px;
+}
 
 .header-actions__status {
-  padding: 9px 14px;
-  border: 1px dashed rgba(255, 255, 255, 0.2);
-  border-radius: 10px;
   color: var(--text-secondary);
-  font-size: 13.5px;
+  font-size: 13px;
   white-space: nowrap;
 }
 
-.account-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  max-width: 240px;
-  padding: 8px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-primary);
-  font-size: 13.5px;
-  font-weight: 600;
-}
+.site-header .account-chip { max-width: 205px; }
+.account-chip .specular-button__label { min-width: 0; }
+.account-chip .specular-button__label > svg { flex: none; }
 
 .account-chip__email {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* Task 20A: аватар Steam в шапке и на странице профиля. */
-.account-chip--steam {
-  text-decoration: none;
 }
 
 .account-chip__avatar {
@@ -208,13 +141,12 @@
   flex: 0 0 24px;
   border-radius: 6px;
   object-fit: cover;
-  background: rgba(255, 255, 255, 0.08);
+  background: #ffffff14;
 }
 
 .account-chip__avatar--empty {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: inline-grid;
+  place-items: center;
   font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
@@ -315,7 +247,16 @@
 }
 
 .header-actions__error {
-  max-width: 220px;
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  z-index: 2;
+  width: max-content;
+  max-width: min(220px, 100%);
+  padding: 8px 10px;
+  border: 1px solid #75404b;
+  border-radius: 8px;
+  background: #22151c;
   color: #ff9a9e;
   font-size: 12px;
   line-height: 1.35;
@@ -354,20 +295,14 @@
 
 /* ---------- Адаптивность шапки ---------- */
 
-@media (max-width: 1020px) {
-  .main-nav__list {
-    gap: 18px;
-  }
-
-  .site-header__inner {
-    gap: 18px;
-  }
+@media (940px < width <= 1050px) {
+  .site-header__inner { gap: 8px; }
+  .site-header__panel { gap: 8px; }
+  .site-header .account-chip { max-width: 135px; }
 }
 
-@media (max-width: 860px) {
-  .nav-toggle {
-    display: inline-flex;
-  }
+@media (max-width: 940px) {
+  .nav-toggle { display: inline-flex; }
 
   .site-header__panel {
     position: absolute;
@@ -375,49 +310,39 @@
     left: 0;
     right: 0;
     display: none;
+    max-height: calc(100dvh - var(--header-h));
+    overflow-y: auto;
     flex-direction: column;
     align-items: stretch;
-    gap: 18px;
-    padding: 18px 24px 22px;
-    background: rgba(13, 20, 29, 0.98);
-    border-bottom: 1px solid var(--border-subtle);
+    gap: 14px;
+    padding: 14px 24px 22px;
+    background: #111019;
+    border-bottom: 1px solid #ffffff1c;
   }
 
-  .site-header__panel.is-open {
-    display: flex;
-  }
-
-  .main-nav {
-    margin-left: 0;
-  }
-
-  .main-nav__list {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 4px;
-  }
-
-  .main-nav__link {
-    display: block;
-    padding: 12px 8px;
-    min-height: 44px;
-    font-size: 16px;
-  }
-
-  .main-nav__link.active::after {
-    bottom: 6px;
-    left: 8px;
-    right: auto;
-    width: 28px;
-  }
+  .site-header__panel.is-open { display: flex; }
+  .main-nav__list { flex-direction: column; }
+  .main-nav__link { min-height: 44px; padding-inline: 12px; }
 
   .header-actions {
     margin-left: 0;
     flex-wrap: wrap;
   }
 
-  .header-actions .btn {
-    flex: 1;
-    min-width: 140px;
+  .header-actions .lang-select__option,
+  .site-header .header-account { min-height: 44px; }
+
+  .header-actions .header-account { flex: 1 1 auto; }
+
+  .header-actions__error {
+    position: static;
+    width: auto;
+    max-width: 100%;
+    flex-basis: 100%;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header .specular-button { transition: none; }
+  .site-header .specular-button:active { transform: none; }
 }

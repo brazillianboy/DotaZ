@@ -111,6 +111,7 @@ export const en: Record<TranslationKey, string> = {
   'home.about.description': 'DotaZ helps you analyze Dota 2 matches, save reports and track personal progress.',
   'home.about.source': 'Main data source',
   'home.about.year': 'The project was created in 2026.',
+  'about.independent': 'DotaZ is an independent project and has no official affiliation with Valve or OpenDota. Analysis depends on the data available from the source.',
 
   // --- Ошибки OpenDota и валидации ---
   'errors.matchId.empty': 'Enter a match ID.',
@@ -119,10 +120,10 @@ export const en: Record<TranslationKey, string> = {
   'errors.matchId.tooLong': 'The match ID is too long — please check your input.',
   'errors.opendota.not_found': 'Match not found. Check the ID and try again.',
   'errors.opendota.forbidden':
-    'OpenDota rejected the request (access restricted, HTTP {status}). This is a provider access limit, not a missing match.',
+    'OpenDota restricted access to the match data.',
   'errors.opendota.rate_limited': 'OpenDota request limit exceeded. Please try again later.',
   'errors.opendota.server_error': 'The OpenDota service is temporarily unavailable (server error). Please try again later.',
-  'errors.opendota.unexpected_status': 'OpenDota returned an unexpected response (HTTP {status}). Please try again later.',
+  'errors.opendota.unexpected_status': 'Could not load OpenDota data. Try again later.',
   'errors.opendota.network': 'The network is unavailable or OpenDota is not responding. Check your connection and try again.',
   'errors.opendota.timeout': 'The OpenDota request timed out (15 seconds). Please try again.',
   'errors.opendota.invalid_response': 'Could not process the OpenDota response: the data is invalid.',
@@ -151,9 +152,9 @@ export const en: Record<TranslationKey, string> = {
   'auth.alreadyLoggedIn': 'You are already logged in ({email}).',
   'auth.alreadyLoggedInNoRegister': 'You are already logged in ({email}) — no registration needed.',
   'auth.notConfiguredLogin':
-    'Authentication is unavailable: Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your local .env (see .env.example) and restart the dev server.',
+    'Sign-in is temporarily unavailable. Try again later.',
   'auth.notConfiguredRegister':
-    'Registration is unavailable: Supabase is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY to your local .env (see .env.example) and restart the dev server.',
+    'Registration is temporarily unavailable. Try again later.',
   'auth.checkEmailTitle': 'Check your email',
   'auth.checkEmailText':
     'If registration is available for this address, you will receive an email with further instructions. If you already have an account, try logging in.',
@@ -163,7 +164,7 @@ export const en: Record<TranslationKey, string> = {
   'auth.error.passwordRequired': 'Enter a password.',
   'auth.error.passwordMismatch': 'The passwords do not match.',
   'auth.error.notConfigured':
-    'Authentication is temporarily unavailable: Supabase is not configured. Please contact the project administrator.',
+    'Sign-in is temporarily unavailable. Try again later.',
   'auth.error.generic': 'The operation failed. Please try again later.',
   'auth.error.network':
     'The network is unavailable or the service is not responding. Check your internet connection and try again.',
@@ -173,14 +174,14 @@ export const en: Record<TranslationKey, string> = {
   'auth.error.alreadyRegistered': 'An account with this email may already exist. Try logging in.',
   'auth.error.rateLimited': 'Too many attempts. Please wait a moment and try again.',
   'auth.error.weakPassword':
-    'The password does not meet the Supabase project requirements. Choose a longer password.',
+    'Choose a longer password.',
   'auth.error.invalidEmail': 'The email address is invalid.',
   'auth.error.signupDisabled': 'Registration is temporarily disabled in the project settings.',
   'auth.error.linkInvalid': 'The link is invalid or expired. Request a new email.',
   'auth.confirm.title': 'Email confirmation',
   'auth.confirm.pending': 'Confirming your account…',
   'auth.confirm.notConfigured':
-    'Confirmation is unavailable: Supabase is not configured. Check the application environment variables.',
+    'Email confirmation is temporarily unavailable. Try again later.',
   'auth.confirm.invalidLink': 'The confirmation link is invalid or expired. Request a new email.',
   'auth.confirm.hashFailed': 'Could not process the confirmation data. Request a new email.',
   'auth.confirm.missingData': 'The confirmation link contains no data. Request a new email.',
@@ -201,6 +202,8 @@ export const en: Record<TranslationKey, string> = {
   'match.source': 'Data source',
   'match.loadingBadge': 'Loading',
   'match.analysisTitle': 'Selected player analysis',
+  'match.sectionNavigation': 'Report sections',
+  'match.sections.teams': 'Teams',
   'match.phase.checkingReport': 'Checking the saved report…',
   'match.phase.fetching': 'Requesting match data from OpenDota…',
   'match.phase.analyzing': 'Building observations for every participant…',
@@ -220,7 +223,7 @@ export const en: Record<TranslationKey, string> = {
   'match.reportError.badge': 'Saved report unavailable',
   'match.reportError.title': 'Could not display the saved report for match {id}',
   'match.reportError.note':
-    'The database record was not changed: a damaged or unknown report format is never overwritten automatically, and no new report was created for this match.',
+    'The saved report could not be read.',
   'match.players.title': 'Participants',
   'match.players.empty': 'No participant data available.',
   'match.players.unknownTeam': 'Team not determined',
@@ -260,7 +263,7 @@ export const en: Record<TranslationKey, string> = {
   'laning.purchasesNote':
     'Components and completed items of the interval are shown; ordinary consumables (Tango, Clarity, Healing Salve, Enchanted Mango, Faerie Fire, wards, Smoke of Deceit, Dust of Appearance, Town Portal Scroll) are hidden. The exceptions are always shown: Bottle, Aghanim’s Shard, Refresher Shard, Cheese, Block of Cheese.',
   'laning.hint':
-    'Source: OpenDota. Period: {interval}. Minute values come from the OpenDota arrays (index 15 corresponds to 15:00) and are never replaced with whole-match statistics; events are filtered by time in seconds and purchases also by item type (ordinary consumables are hidden). "No data" means the field is missing from the response. Lane quality is not graded: confirmed hero and role benchmarks are not part of the current version.',
+    'Source: OpenDota. Period: {interval}. Minute values come from OpenDota arrays. Events are filtered by time, and purchases also by item type. "No data" means the metric is unavailable for this period.',
 
   // --- Items for the match ---
   'items.title': 'Items for the Match',
@@ -305,7 +308,7 @@ export const en: Record<TranslationKey, string> = {
     'The report was already saved by another request: the existing record is shown, no second row was created and no data was overwritten.',
   'persistence.guest.badge': 'Guest mode',
   'persistence.guest.summary':
-    'The report is not saved: you are not logged in. The analysis is built from OpenDota data and shown only on this page.',
+    'Sign in to save this report to your history.',
   'persistence.guest.loginHint': 'Log in to keep reports in your personal history.',
   'persistence.guest.loginLink': 'Log in',
   'persistence.noDatabase.badge': 'Saving unavailable',
@@ -313,11 +316,11 @@ export const en: Record<TranslationKey, string> = {
     'The analysis was built, but the personal history is unavailable: the database connection is not configured.',
   'persistence.failed.badge': 'Report not saved',
   'persistence.failed.summary': 'The report was built, but it could not be saved.',
-  'persistence.unresolved.badge': 'Unfinished record',
+  'persistence.unresolved.badge': 'Report not saved yet',
   'persistence.unresolved.summary':
-    'A freshly calculated report is shown: the existing record was not overwritten.',
+    'You can view the match data on this page.',
   'persistence.partialNote':
-    'Partial report: part of the provider data is unavailable — only confirmed values are stored (missing metrics remain empty).',
+    'Partial report: some match data is unavailable.',
   'persistence.rulesVersionLabel': 'Analysis rules version:',
   'persistence.sourceLabel': 'Data source:',
   'persistence.fetchedAt': 'OpenDota data received: {value}',
@@ -469,6 +472,7 @@ export const en: Record<TranslationKey, string> = {
   'buildings.mapImageMissing':
     'The map file public/images/dotaz-map-clean.png was not found: markers are shown on a neutral background. Restore the image at that path and the map will appear automatically.',
   'buildings.mapSummaryTitle': 'Building summary',
+  'buildings.listTitle': 'Building list',
   'buildings.mapNote':
     'Markers sit on the building positions: battlemented tower — tower, roofed house — barracks, diamond — ancient. State is the end-of-match state from confirmed OpenDota fields; the detailed lane and tier breakdown is below.',
   'buildings.legendTeams': 'Radiant — green markers, Dire — red markers.',
@@ -598,7 +602,7 @@ export const en: Record<TranslationKey, string> = {
     'The player lane is not determined, so no benchmark comparison is performed.',
   'bench.status.missingPatch': 'The match patch is not confirmed: benchmarks are unavailable.',
   'bench.status.patchMismatch':
-    'The match belongs to a different patch: benchmarks are available only for patch {patch}.',
+    'No compatible benchmarks are available for this match version. The loaded dataset is for patch {patch}.',
   'bench.status.intervalMismatch':
     'The report covers {actual} while benchmarks cover {expected} minutes: no comparison is performed.',
   'bench.status.noBenchmark':
@@ -607,32 +611,33 @@ export const en: Record<TranslationKey, string> = {
   'bench.status.noSample': 'no observations',
   'bench.status.missingActual': 'no player data',
   'bench.status.medianOnly': 'median only (small sample)',
-  'bench.meta': 'Benchmark: patch {patch}, source {source}, snapshot from {generated}.',
+  'bench.meta': 'Patch {patch} · {source} · {generated}',
   'bench.limitations':
     'This is statistics, not a judgement: being above or below the median does not mean "good" or "bad". The sample is public OpenDota data; player MMR is not taken into account.',
   'bench.methodVersion':
     'Method {version}: median and quartiles (p25/p50/p75). Display thresholds: median from {medianOnly} observations, quartiles from {full}.',
-  'bench.unavailable': 'Benchmarks are unavailable: the snapshot is missing or failed validation.',
+  'bench.unavailable': 'Benchmarks are currently unavailable.',
 
   // --- Task 17: findings and recommendations ---
   'insights.title': 'Performance Insights & Recommendations',
   'insights.lead':
-    'Observations for the first 15 minutes. A deviation from the median does not prove a mistake — it is a reason to review the episode.',
+    'Observations for {interval}. A deviation from the median is a reason to review the episode.',
   'insights.severity.warning': 'Worth a look',
   'insights.severity.info': 'Observation',
   'insights.source.benchmark': 'Compared with patch {patch} benchmarks (OpenDota)',
   'insights.source.event': 'Confirmed match events (OpenDota)',
   'insights.recommendationLabel': 'Recommendation',
   'insights.empty':
-    'No supported issues found: the available metrics stay within the typical range.',
+    'There are no additional recommendations based on the available data.',
   'insights.unavailable': 'Analysis is unavailable: no early-game data for the selected player.',
   'insights.noBenchmark':
-    'Statistical comparisons are unavailable (benchmarks not loaded) — only confirmed events are shown.',
+    'Statistical comparisons are unavailable for this player. See the benchmarks section for the reason. Recommendations for confirmed events are available when the event log is present.',
   'insights.hidden': 'Additional observations hidden: {count}.',
   'insights.method':
     'Recommendation rules {version}; benchmarks {benchmark}. This comparison is not a judgement of play quality.',
-  'insights.sample': 'sample {sample}',
-  'insights.smallSample': 'small sample — median-only comparison',
+  'insights.sample': 'sample size: {sample}',
+  'insights.smallSample': 'sample size: {sample} (median-only comparison)',
+  'insights.range': ' (p25–p75: {p25}–{p75})',
   'insights.lh.belowRange.title': 'Last hits below the typical range',
   'insights.lh.belowMedian.title': 'Last hits below the median',
   'insights.lh.aboveRange.title': 'Last hits above the typical range',
@@ -643,15 +648,15 @@ export const en: Record<TranslationKey, string> = {
   'insights.xp.belowMedian.title': 'Experience below the median',
   'insights.xp.aboveRange.title': 'Experience above the typical range',
   'insights.metric.lastHits.description':
-    'At 15:00 the player has {actual} last hits. The median for this hero and lane is {median} (p25–p75: {p25}–{p75}); {sample}.',
+    'At 15:00 the player has {actual} last hits. The median for this hero and lane is {median}{range}. {sample}.',
   'insights.metric.lastHits.recommendation':
     'Review the first 15 minutes: last-hit consistency and farming opportunities near the lane.',
   'insights.metric.gold.description':
-    'At 15:00 the player has {actual} gold. The median for this hero and lane is {median} (p25–p75: {p25}–{p75}); {sample}.',
+    'At 15:00 the player has {actual} gold. The median for this hero and lane is {median}{range}. {sample}.',
   'insights.metric.gold.recommendation':
     'Check farming efficiency and the stretches with almost no gold income.',
   'insights.metric.xp.description':
-    'At 15:00 the player has {actual} experience. The median for this hero and lane is {median} (p25–p75: {p25}–{p75}); {sample}.',
+    'At 15:00 the player has {actual} experience. The median for this hero and lane is {median}{range}. {sample}.',
   'insights.metric.xp.recommendation':
     'Look at lane presence and the time spent away from experience-generating areas.',
   'insights.farming.title': 'Farming below the typical range',
@@ -659,22 +664,21 @@ export const en: Record<TranslationKey, string> = {
     'At 15:00: {lhActual} last hits (median {lhMedian}) and {goldActual} gold (median {goldMedian}); {sample}.',
   'insights.farming.recommendation':
     'Review the first 15 minutes: last-hit consistency and periods without gold growth. These data do not establish causation.',
-  'insights.deaths.warning.title': 'Multiple deaths in the first 15 minutes: {count}',
-  'insights.deaths.info.title': 'A death in the first 15 minutes: {count}',
+  'insights.deaths.warning.title': 'Multiple deaths during {interval}',
+  'insights.deaths.info.title': 'A death during {interval}',
   'insights.deaths.description':
     'Confirmed event: deaths in the interval — {count}. The OpenDota data contains no causes or circumstances.',
   'insights.deaths.recommendation':
     'Review those deaths: whether they interrupted farming and experience gain.',
   'insights.kills.title': 'Kill participation: {count}',
   'insights.kills.description':
-    'Confirmed kills involving the player in the first 15 minutes: {count}.',
+    'Confirmed kills involving the player during {interval}: {count}.',
   'insights.kills.recommendation':
     'Compare with the role task: fewer last hits and kills for a support is not a mistake.',
 
   // --- Task 19: hero catalog, profiles, statistics, matchups ---
-  'heroes.title': 'Heroes',
-  'heroes.description':
-    'Full Dota 2 hero catalog: search, primary-attribute filter and profiles with verified characteristics.',
+  'heroes.title': 'Dota 2 Heroes',
+  'heroes.description': 'Explore heroes, their attributes, and available statistics to better understand the game.',
   'heroes.search.label': 'Search hero',
   'heroes.search.placeholder': 'For example, Phantom or Assassin',
   'heroes.search.clear': 'Clear search',
@@ -692,8 +696,18 @@ export const en: Record<TranslationKey, string> = {
   'heroes.empty': 'No hero matches the query and filter.',
   'heroes.emptyHint': 'Change the query or pick another attribute.',
   'heroes.loading': 'Loading hero statistics…',
-  'heroes.statsUnavailable':
-    'Match statistics are unavailable: the full hero catalog is shown, win rate and pick share are hidden.',
+  'heroes.statsUnavailable': 'Match statistics are unavailable. Search and attribute filtering are still available.',
+  'heroes.results.title': 'Hero catalog',
+  'heroes.preview.noData': 'No data',
+  'heroes.preview.source': 'OpenDota sample. Patch and observation period are unspecified.',
+  'heroes.roles.carry': 'Carry',
+  'heroes.roles.disabler': 'Disabler',
+  'heroes.roles.durable': 'Durable',
+  'heroes.roles.escape': 'Escape',
+  'heroes.roles.initiator': 'Initiator',
+  'heroes.roles.nuker': 'Nuker',
+  'heroes.roles.pusher': 'Pusher',
+  'heroes.roles.support': 'Support',
   'heroes.card.open': 'Open hero profile',
   'heroes.card.winRate': 'win rate',
   'heroes.card.pickRate': 'pick share',
@@ -761,11 +775,12 @@ export const en: Record<TranslationKey, string> = {
   'hero.stats.ranks': 'Rank brackets',
   'hero.stats.rankLabel': 'Bracket {rank}',
 
-  'hero.matchups.strongest': 'Five most successful matchups',
-  'hero.matchups.weakest': 'Five least successful matchups',
+  'hero.matchups.strongest': 'Most successful matchups',
+  'hero.matchups.weakest': 'Least successful matchups',
   'hero.matchups.lead':
     'Win rate of the selected hero against an opponent. This is an observation, not a counterpick: causality is not determined by these data.',
   'hero.matchups.minGames': 'Only pairs with at least {count} matches are ranked.',
+  'hero.matchups.period': 'Sample period: last {days} days.',
   'hero.matchups.games': 'Matches: {count}',
   'hero.matchups.wins': 'Wins: {count}',
   'hero.matchups.winRate': 'Win rate {value}',
@@ -773,11 +788,12 @@ export const en: Record<TranslationKey, string> = {
   'hero.matchups.error': 'Matchups are unavailable: the provider did not respond.',
   'hero.matchups.empty': 'The provider response contains no matchups for this hero.',
   'hero.matchups.insufficient':
-    'No pair passes the {count}-match threshold: no ranking is built, so noise is not presented as a result.',
+    'No matchup reaches the {count}-match threshold for the ranking. The win rates below are based on small samples.',
+  'hero.matchups.mostPlayed': 'Most-played matchups',
   'hero.matchups.limited':
-    'Fewer than ten qualifying pairs: the groups never overlap, so one of them is shorter than five.',
+    'Fewer than ten pairs qualify. Each group has up to five distinct opponents.',
   'hero.matchups.source':
-    'Source: OpenDota /heroes/{hero}/matchups. The provider specifies neither patch, bracket, game mode nor observation period.',
+    'Source: OpenDota tournament matches. The sample may span multiple patches.',
   'hero.matchups.open': 'Open opponent profile',
   'hero.matchups.noSample': 'no pairs with a sufficient sample',
 
@@ -826,7 +842,7 @@ export const en: Record<TranslationKey, string> = {
   'hero.items.phase.late': 'Late game',
   'hero.items.count': 'Occurrences: {count}',
   'hero.items.note':
-    'Occurrence counters from the OpenDota sample: the provider publishes no denominator, so no percentages are computed and popularity does not mean optimality.',
+    'Purchase counts from OpenDota.',
   'hero.items.loading': 'Loading popular items…',
   'hero.items.error': 'Popular items are unavailable: the provider did not respond.',
   'hero.items.empty': 'The provider returned no popular items for this hero.',
@@ -956,6 +972,7 @@ export const en: Record<TranslationKey, string> = {
   'profile.reason.invalid': 'invalid OpenDota response',
   'profile.reason.aborted': 'request cancelled',
   'profile.overview.title': 'Overview',
+  'profile.sectionNavigation': 'Profile sections',
   'profile.overview.lead':
     'Matches, wins and losses come from the OpenDota /wl totals: these are matches recorded by OpenDota for the account, not a claim about every match ever played. Win rate uses the same totals.',
   'profile.stat.matches': 'Matches',
@@ -1013,7 +1030,7 @@ export const en: Record<TranslationKey, string> = {
   'profile.lanes.unavailable': 'Lane distribution is unavailable: OpenDota returned no stats.',
   'profile.saved.title': 'Saved DotaZ analyses',
   'profile.saved.lead':
-    'Only your reports: the selection is limited to the current user by Supabase RLS.',
+    'Matches you have saved.',
   'profile.saved.loading': 'Loading saved analyses…',
   'profile.saved.empty': 'No saved analyses yet.',
   'profile.saved.emptyHint': 'Open any match — DotaZ saves a personal report to your history.',
@@ -1074,7 +1091,7 @@ export const en: Record<TranslationKey, string> = {
   'progress.needsSteam': 'Steam link required for progress',
   'progress.needsSteamHint':
     'Link your Steam account (Dota 2 account ID) to identify your player across saved matches.',
-  'progress.noDatabase': 'History unavailable: Supabase is not configured.',
+  'progress.noDatabase': 'Saved analyses are temporarily unavailable.',
   'progress.error': 'Failed to load your saved analyses.',
   'progress.retry': 'Retry',
   'progress.empty': 'No saved analyses yet.',
@@ -1122,15 +1139,20 @@ export const en: Record<TranslationKey, string> = {
   'progress.filter.all': 'All',
   'progress.filter.reset': 'Reset',
   'progress.observations.title': 'Recurring observations',
+  'progress.observations.killsDeaths': 'Kills and deaths',
+  'progress.observations.gold': 'Gold',
+  'progress.observations.xp': 'Experience',
+  'progress.observations.purchases': 'Purchases',
+  'progress.observations.unknownMetric': 'Observation',
   'progress.observations.lead':
     'Saved analysis observations occurring across multiple matches (by stable rule_id).',
   'progress.observations.empty':
-    'No recurring observations: at least two matches with the same rule are required.',
+    'No recurring observations yet.',
   'progress.observations.occurrences': 'occurs in {count} of {total}',
   'progress.observations.supporting': 'Matches: {matches}',
   'progress.observations.frequency': 'First half of the period: {first} · second half: {second}',
   'progress.observations.versionMismatch':
-    'Observations from a different rule version excluded as incomparable: {count}.',
+    'Incomparable observations omitted: {count}.',
   'progress.observations.ruleVersion': 'Rule: {ruleId} (version {version})',
   'progress.improvement.title': 'Change history',
   'progress.improvement.lead':

@@ -61,7 +61,8 @@ describe('Task 20A: страница входа', () => {
     const html = render(<LoginPage />)
     expect(html).toContain('Войти через Steam')
     expect(html).toContain('или войдите по email')
-    expect(html).toContain('временно сохранён')
+    expect(html).toContain('type="email"')
+    expect(html).not.toContain('временно сохранён')
   })
 
   it('английский словарь содержит требуемую подпись кнопки', () => {
@@ -142,6 +143,41 @@ describe('Task 20A: шапка и Steam-личность', () => {
     )
     expect(html).not.toContain('<img')
     expect(html).toContain('Игрок Steam')
+  })
+})
+
+describe('Task 21.2: навигация и действия шапки', () => {
+  it('выделяет каталог на прямом URL страницы героя', () => {
+    const html = render(<AppHeader />, '/heroes/86')
+    expect(html).toMatch(/<a[^>]+aria-current="page"[^>]+href="\/heroes"/)
+    expect(html).toContain('href="/history"')
+    expect(html).toContain('href="/progress"')
+    expect(html).toContain('aria-disabled="true"')
+    expect(html).not.toContain('href="/meta"')
+  })
+
+  it('выделяет якорь проекта без второго активного пункта', () => {
+    const html = render(<AppHeader />, '/#home-about-title')
+    expect(html).toMatch(/href="#home-about-title" aria-current="location"/)
+    expect(html).not.toContain('aria-current="page"')
+  })
+
+  it('подсвечивает самостоятельную страницу проекта', () => {
+    const html = render(<AppHeader />, '/about')
+    expect(html).toMatch(/<a[^>]+aria-current="page"[^>]+href="\/about"/)
+  })
+
+  it('рендерит вход и регистрацию настоящими ссылками со Specular-оформлением', () => {
+    const html = render(<AppHeader />)
+    for (const route of ['login', 'register']) {
+      expect(html).toMatch(new RegExp('<a[^>]+class="specular-button [^"]+"[^>]+href="/' + route + '"'))
+    }
+  })
+
+  it('во время восстановления сессии показывает статус без действий аккаунта', () => {
+    const html = render(<AppHeader />, '/', authValue({ loading: true }))
+    expect(html).toContain('role="status"')
+    expect(html).not.toMatch(/href="\/(login|register|profile)"/)
   })
 })
 

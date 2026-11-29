@@ -88,7 +88,7 @@ describe('группы способностей в профиле героя', (
     expect(html).not.toContain('Врождённые способности')
   })
 
-  it('строка покрытия показывает всего, с описанием и без описания', () => {
+  it('показывает способности без служебной статистики по описаниям', () => {
     const html = render(
       <HeroAbilitiesPanel
         data={data({
@@ -98,9 +98,8 @@ describe('группы способностей в профиле героя', (
         state="ready"
       />,
     )
-    expect(html).toContain('Способностей из справочника: 2')
-    expect(html).toContain('с описанием: 1')
-    expect(html).toContain('без описания: 1')
+    expect(html).toContain('data-ability="no_desc"')
+    expect(html).not.toContain('Способностей из справочника')
   })
 
   it('способность без описания не скрывается и получает локализованный fallback', () => {
@@ -116,7 +115,6 @@ describe('группы способностей в профиле героя', (
     )
     expect(html).toContain('data-ability="quiet"')
     expect(html).toContain('Описание недоступно в источнике.')
-    expect(html).toContain('У части способностей (1)')
   })
 
   it('способность без dname показывает техническое имя и пометку', () => {
@@ -134,7 +132,6 @@ describe('группы способностей в профиле героя', (
     )
     expect(html).toContain('muerta_parting_shot')
     expect(html).toContain('техническое имя')
-    expect(html).toContain('провайдер не отдал отображаемое имя')
   })
 })
 
@@ -152,7 +149,6 @@ describe('фасеты и таланты в профиле героя', () => {
     )
     expect(html).toContain('data-facet="facet_quiet"')
     expect(html).toContain('Описание фасета недоступно в источнике.')
-    expect(html).toContain('У части активных фасетов (1)')
   })
 
   it('отсутствие талантов и фасетов подписано, а не оставлено пустым', () => {
@@ -161,18 +157,6 @@ describe('фасеты и таланты в профиле героя', () => {
     )
     expect(html).toContain('Таланты в справочнике отсутствуют.')
     expect(html).toContain('Активных фасетов в справочнике нет.')
-    expect(html).toContain('Устаревшие фасеты провайдера не показываются')
-  })
-
-  it('провайдер не помечает «дополнительные» способности — это сказано прямо', () => {
-    const html = render(<HeroAbilitiesPanel data={data()} state="ready" />)
-    expect(html).toContain('отдельной пометки «дополнительная» он не отдаёт')
-  })
-
-  it('язык описаний указан явно: перевод механики не додумывается', () => {
-    const html = render(<HeroAbilitiesPanel data={data()} state="ready" />)
-    expect(html).toContain('на языке источника (английский)')
-    expect(html).toContain('не додумывается')
   })
 
   it('нестандартное количество способностей отображается полностью', () => {
@@ -185,7 +169,6 @@ describe('фасеты и таланты в профиле героя', () => {
     for (let index = 0; index < 14; index += 1) {
       expect(html).toContain(`data-ability="largo_${index}"`)
     }
-    expect(html).toContain('Способностей из справочника: 14')
   })
 })
 
@@ -206,7 +189,7 @@ describe('локализация панели способностей', () => {
     )
     expect(CYRILLIC.test(html)).toBe(false)
     expect(html).toContain('Standard abilities')
-    expect(html).toContain('Innate abilities')
+    expect(html).not.toContain('Innate abilities')
     expect(html).toContain('Description is unavailable in the source.')
     expect(html).toContain('The facet description is unavailable in the source.')
     expect(html).toContain('technical name')

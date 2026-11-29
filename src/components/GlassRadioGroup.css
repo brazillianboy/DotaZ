@@ -1,0 +1,129 @@
+/* From Uiverse.io by chase2k25 - https://uiverse.io/chase2k25/slimy-chipmunk-97
+   MIT License, Copyright (c) chase2k25 (chandu.exe)
+   See HeaderGlass-LICENSE.md for the full license. */
+
+.radio-selector {
+  min-inline-size: 0;
+  margin: 0;
+  border: 0;
+  padding: 0;
+}
+
+.radio-selector > legend {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--text-secondary);
+  font-size: .85rem;
+  font-weight: 650;
+}
+
+.radio-selector__track {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+}
+
+.radio-selector__option {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  cursor: pointer;
+  color: var(--text-secondary);
+}
+
+.radio-selector__option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: inherit;
+}
+
+.radio-selector__option > span {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  font-size: .875rem;
+  font-weight: 650;
+  transition: color .2s ease;
+}
+
+.radio-selector__option:hover > span,
+.radio-selector__option input:checked + span {
+  color: #fff;
+}
+
+.radio-selector__option input:focus-visible + span {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.radio-selector__glider {
+  position: absolute;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.radio-selector__track[data-aligned] > .radio-selector__glider {
+  opacity: 1;
+}
+
+.radio-selector--glass .radio-selector__track {
+  width: max-content;
+  max-width: 100%;
+  flex-wrap: wrap;
+  overflow: clip;
+  padding: 3px;
+  gap: 2px;
+  border: 1px solid #ffffff18;
+  border-radius: 13px;
+  background: #ffffff09;
+  box-shadow: inset 1px 1px 4px #ffffff16, inset -1px -1px 6px #0005;
+}
+
+.radio-selector--glass .radio-selector__option {
+  flex: 1 0 auto;
+}
+
+.radio-selector--glass .radio-selector__option > span {
+  justify-content: center;
+  padding: 5px clamp(8px, 1.25vw, 16px);
+  border-radius: 9px;
+}
+
+.radio-selector--glass .radio-selector__glider,
+.radio-selector--glass .radio-selector__track:not([data-aligned]) input:checked + span {
+  border-radius: 9px;
+  background: linear-gradient(145deg, #853349, #661629);
+  box-shadow: inset 0 1px 2px #ffb4be80, 0 0 12px #d9425b55;
+}
+
+.radio-selector--glass .radio-selector__glider {
+  width: var(--selector-width, 0px);
+  height: var(--selector-height, 0px);
+  transform: translate(var(--selector-x, 0px), var(--selector-y, 0px));
+  transition: transform .42s cubic-bezier(.37, 1.5, .66, .8), width .34s ease, height .34s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .radio-selector .radio-selector__glider,
+  .radio-selector .radio-selector__option > span {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .radio-selector__option input:checked + span {
+    color: Highlight;
+    border: 1px solid Highlight;
+  }
+
+  .radio-selector__option input:focus-visible + span {
+    outline-color: Highlight;
+  }
+}

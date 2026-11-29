@@ -76,7 +76,6 @@ export default function MatchParseNotice({ outcome }: MatchParseNoticeProps) {
         {t(presentation.badge)}
       </p>
       <p className="stub__text">{t(presentation.message)}</p>
-      <p className="stub__hint">{t('parse.hint')}</p>
     </section>
   )
 }
