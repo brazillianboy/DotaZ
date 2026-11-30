@@ -100,7 +100,8 @@ export function createPlayerProfileLoader(
 ): PlayerProfileLoader {
   const nowMs = options.now ?? (() => Date.now())
   const cacheTtlMs = options.cacheTtlMs ?? PLAYER_PROFILE_CACHE_TTL_MS
-  const cache = new Map<number, { at: number; data: PlayerProfileData }>()
+  const cache = new Map<number, { at: number; startedAt: number; data: PlayerProfileData; results: SectionResults }>()
+  let cooldown: OpenDotaError | null = null
   let current = 0
 
   return {
@@ -115,20 +116,37 @@ export function createPlayerProfileLoader(
         return { status: 'aborted' }
       }
 
-      if (loadOptions.force !== true) {
-        const cached = cache.get(accountId)
-        const at = nowMs()
-        if (cached !== undefined && at - cached.at < cacheTtlMs) {
-          return { status: 'ok', data: cached.data, fromCache: true }
-        }
+      const cached = cache.get(accountId)
+      const fresh = cached !== undefined && nowMs() - cached.at < cacheTtlMs
+      if (cooldown?.retryAt !== undefined && cooldown.retryAt > nowMs()) {
+        if (cached) return { status: 'ok', data: cached.data, fromCache: true }
+        return { status: 'unavailable', errors: { record: cooldown } }
+      }
+      if (fresh && loadOptions.force !== true) {
+        return { status: 'ok', data: cached.data, fromCache: true }
       }
 
+      const partial = cached && nowMs() - cached.startedAt < 5 * 60_000 &&
+        Object.keys(cached.data.errors).length > 0 ? cached : undefined
+      async function loadSection<T>(
+        previous: SectionResult<T> | undefined,
+        request: () => Promise<SectionResult<T>>,
+      ): Promise<SectionResult<T>> {
+        if (previous?.ok) return previous
+        const result = await request()
+        if (!result.ok && result.error.kind === 'rate_limited') {
+          const retryAt = result.error.retryAt ?? nowMs() + 60_000
+          if ((cooldown?.retryAt ?? 0) < retryAt) cooldown = { ...result.error, retryAt }
+          return { ok: false, error: { ...result.error, retryAt } }
+        }
+        return result
+      }
       const [recordResult, recentResult, heroesResult, lanesResult, historyResult] = await Promise.all([
-        service.fetchRecord(accountId, signal),
-        service.fetchRecentMatches(accountId, signal),
-        service.fetchHeroStats(accountId, signal),
-        service.fetchLaneCounts(accountId, signal),
-        service.fetchMatchesWindow(accountId, { daysBack: HEATMAP_HISTORY_WINDOW_DAYS, signal }),
+        loadSection(partial?.results.record, () => service.fetchRecord(accountId, signal)),
+        loadSection(partial?.results.recent, () => service.fetchRecentMatches(accountId, signal)),
+        loadSection(partial?.results.heroes, () => service.fetchHeroStats(accountId, signal)),
+        loadSection(partial?.results.lanes, () => service.fetchLaneCounts(accountId, signal)),
+        loadSection(partial?.results.history, () => service.fetchMatchesWindow(accountId, { daysBack: HEATMAP_HISTORY_WINDOW_DAYS, signal })),
       ])
 
       // Ответ устарел: пользователь сменился, страница ушла или запрос отменён.
@@ -151,6 +169,9 @@ export function createPlayerProfileLoader(
         recordResult.ok || recentResult.ok || heroesResult.ok || lanesResult.ok || historyResult.ok
 
       if (!anyOk) {
+        if (cached && Object.values(errors).some(error => error?.kind === 'rate_limited')) {
+          return { status: 'ok', data: { ...cached.data, errors: { ...cached.data.errors, ...errors } }, fromCache: true }
+        }
         const aborted = Object.values(errors).some((error) => error?.kind === 'aborted')
         return aborted ? { status: 'aborted' } : { status: 'unavailable', errors }
       }
@@ -172,7 +193,7 @@ export function createPlayerProfileLoader(
         fetchedAt: new Date(at).toISOString(),
       }
 
-      cache.set(accountId, { at, data })
+      cache.set(accountId, { at, startedAt: partial?.startedAt ?? at, data, results })
       return { status: 'ok', data, fromCache: false }
     },
   }

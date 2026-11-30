@@ -41,7 +41,8 @@ export default function MatchOverviewChart({ match }: { match: NormalizedMatch }
         <RadioSelector legend={t('match.overview.focus')} variant="glass" value={selected.key}
           options={present.map(line => ({ value: line.key, label: line.label }))} onChange={setFocus} />
       )}
-      <MatchTimeChart lines={lines} focus={selected?.id ?? null} title={t('timeline.adv')} end={end} advantage overview />
+      <MatchTimeChart lines={lines} focus={selected?.id ?? null} title={t('timeline.adv')} end={end}
+        animationKey={`${match.match_id}:${end}`} advantage overview />
       {events.length > 0 && (
         <div className="overview-chart__events">
           <h3>{t('match.overview.events')}</h3>

@@ -8,6 +8,7 @@ import type { MatchFeedResult } from '../lib/opendotaPlayer'
 import { buildActivityHeatmap, heatmapYears } from '../lib/playerStats'
 
 import ProfileErrorNote from './ProfileErrorNote'
+import RadioSelector from './RadioSelector'
 
 interface ProfileActivityProps {
   history: MatchFeedResult | null
@@ -79,7 +80,7 @@ export default function ProfileActivity({ history, error, fetchedAt, onRetry }: 
 
   const now = new Date(fetchedAt)
   const years = heatmapYears(history.items, now)
-  const effectiveYear = year ?? years[0]
+  const effectiveYear = year !== null && years.includes(year) ? year : years[0]
   const oldestSeconds = history.oldestMatchTime
     ? Math.floor(Date.parse(history.oldestMatchTime) / 1000)
     : 0
@@ -104,20 +105,9 @@ export default function ProfileActivity({ history, error, fetchedAt, onRetry }: 
 
       <div className="profile-heat panel">
         <div className="profile-heat__toolbar">
-          <label className="profile-heat__year">
-            <span className="profile-heat__year-label">{t('profile.calendar.yearLabel')}</span>
-            <select
-              className="profile-heat__year-select"
-              value={effectiveYear}
-              onChange={(event) => setYear(Number(event.target.value))}
-            >
-              {years.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
-          </label>
+          <RadioSelector legend={t('profile.calendar.yearLabel')} variant="panther"
+            options={years.map(item => ({ value: String(item), label: item }))}
+            value={String(effectiveYear)} onChange={value => { setYear(Number(value)); setSelected(null) }} />
           <span className="profile-heat__total">
             {t('profile.calendar.yearMatches', { year: effectiveYear, count: heat.totalMatches })}
           </span>

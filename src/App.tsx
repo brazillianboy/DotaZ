@@ -12,6 +12,7 @@ import LoginPage from './pages/LoginPage'
 import MatchPage from './pages/MatchPage'
 import NotFoundPage from './pages/NotFoundPage'
 import ProfilePage from './pages/ProfilePage'
+import PublicPlayerPage from './pages/PublicPlayerPage'
 import ProgressPage from './pages/ProgressPage'
 import RegisterPage from './pages/RegisterPage'
 import SteamCallbackPage from './pages/SteamCallbackPage'
@@ -34,6 +35,8 @@ export default function App() {
         <Route path="auth/steam/callback" element={<SteamCallbackPage />} />
         <Route path="heroes" element={<HeroesPage />} />
         <Route path="heroes/:heroId" element={<HeroPage />} />
+        <Route path="players" element={<PublicPlayerPage />} />
+        <Route path="players/:accountId" element={<PublicPlayerPage />} />
         <Route path="matches/:matchId" element={<MatchPage />} />
         <Route
           path="history"

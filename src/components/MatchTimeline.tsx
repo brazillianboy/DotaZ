@@ -123,7 +123,14 @@ export default function MatchTimeline({ match, selectedSlot }: { match: Normaliz
             </>
           )}
           {(panel === 'adv' || isPlayerPanel) &&
-            <TimeChart title={title} lines={lines} focus={isPlayerPanel ? focus : null} end={end} advantage={panel === 'adv'} />}
+            <TimeChart
+              title={title}
+              lines={lines}
+              focus={isPlayerPanel ? focus : null}
+              end={end}
+              advantage={panel === 'adv'}
+              animationKey={`${match.match_id}:${period}:${panel}:${panel === 'adv' ? advantage : `${team}:${lane}`}`}
+            />}
         </div>
       </div>
     </section>

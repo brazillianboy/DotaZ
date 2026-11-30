@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import SpecularButton from './home/react-bits/SpecularButton'
 
 import { formatClock } from '../i18n/formatters'
 import { useI18n } from '../i18n/I18nContext'
@@ -96,9 +96,9 @@ export default function ProfileRecentMatches({
                   </div>
                 </dl>
 
-                <Link className="profile-match__open" to={`/matches/${match.matchId}`}>
+                <SpecularButton size="sm" radius={8} animated={false} to={`/matches/${match.matchId}`}>
                   {t('profile.recent.open')}
-                </Link>
+                </SpecularButton>
               </li>
             )
           })}

@@ -2,9 +2,7 @@ import { isLaneRole, type LaneRole } from './benchmarks'
 import { OPENDOTA_REQUEST_TIMEOUT_MS, type OpenDotaError } from './opendota'
 import {
   computeWinRate,
-  MATCHES_MAX_PAGES,
   MATCHES_MAX_RECORDS,
-  MATCHES_PAGE_LIMIT,
   matchOutcome,
   RECENT_MATCHES_SAMPLE_LIMIT,
   type PlayerHeroStat,
@@ -279,7 +277,14 @@ async function getOpenDotaJson(
       signal: controller.signal,
     })
     if (!response.ok) {
-      return { ok: false, error: playerErrorFromStatus(response.status) }
+      const error = playerErrorFromStatus(response.status)
+      if (response.status === 429) {
+        const now = Date.now()
+        const after = response.headers?.get('Retry-After')?.trim()
+        const retryAt = after && /^\d+$/.test(after) ? now + Number(after) * 1000 : Date.parse(after ?? '')
+        error.retryAt = Number.isFinite(retryAt) && retryAt > now ? retryAt : now + 60_000
+      }
+      return { ok: false, error }
     }
     try {
       return { ok: true, value: (await response.json()) as unknown }
@@ -389,97 +394,29 @@ function invalid(message: string = INVALID_PLAYER_RESPONSE): { ok: false; error:
   return { ok: false, error: { kind: 'invalid_response', message } }
 }
 
-/** Короткая пауза для обработки rate-limit (429). */
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-/**
- * Загружает историю матчей окна `daysBack` суток через `GET /players/{id}/matches`.
- *
- * Пагинация ограничена (`MATCHES_MAX_PAGES` / `MATCHES_MAX_RECORDS`), запросы идут
- * последовательно (offset), дубликаты по `match_id` отбрасываются. Единственный
- * повтор — при HTTP 429 (rate limit), с короткой паузой. При обрыве пагинации
- * возвращается `truncated: true`, чтобы интерфейс честно показал неполноту.
- */
+/** Загружает ограниченную выборку без серии запросов на каждую сотню матчей. */
 async function loadPlayerMatchesWindow(
   accountId: number,
   daysBack: number,
   signal: AbortSignal | undefined,
   fetchImpl: typeof fetch | null,
 ): Promise<SectionResult<MatchFeedResult>> {
-  if (!Number.isInteger(accountId) || accountId < 0 || accountId > DOTA_ACCOUNT_ID_MAX) {
-    return { ok: false, error: { kind: 'invalid_response', message: 'Некорректный account ID — запрос не выполняется.' } }
-  }
   const days = Number.isInteger(daysBack) && daysBack > 0 ? daysBack : 90
-  const items: PlayerMatchFeedItem[] = []
-  const seen = new Set<string>()
-  let truncated = false
-  let page = 0
+  const resource = `matches?limit=${MATCHES_MAX_RECORDS}&date=${days}&project=match_id&project=start_time`
+  const response = await requestPlayerJson(resource, accountId, signal, fetchImpl)
+  if (!response.ok) return response
+  if (!Array.isArray(response.value)) return invalid()
 
-  for (; page < MATCHES_MAX_PAGES; page += 1) {
-    if (signal?.aborted) {
-      return { ok: false, error: { kind: 'aborted', message: 'Запрос отменён.' } }
-    }
-    const offset = page * MATCHES_PAGE_LIMIT
-    const url = `${OPENDOTA_API_BASE}/players/${accountId}/matches?limit=${MATCHES_PAGE_LIMIT}&offset=${offset}&date=${days}`
-    let response = await getOpenDotaJson(url, signal, fetchImpl)
-    if (!response.ok && response.error.kind === 'rate_limited') {
-      await delay(1200)
-      if (signal?.aborted) {
-        return { ok: false, error: { kind: 'aborted', message: 'Запрос отменён.' } }
-      }
-      response = await getOpenDotaJson(url, signal, fetchImpl)
-    }
-    if (!response.ok) {
-      return response
-    }
-    const pageItems = parsePlayerMatchFeed(response.value)
-    if (pageItems === null) {
-      return invalid()
-    }
-
-    let added = 0
-    for (const item of pageItems) {
-      if (seen.has(item.matchId)) {
-        continue
-      }
-      seen.add(item.matchId)
-      items.push(item)
-      added += 1
-    }
-
-    // История исчерпана: пришла неполная страница или только дубли.
-    if (pageItems.length < MATCHES_PAGE_LIMIT || added === 0) {
-      break
-    }
-    if (items.length >= MATCHES_MAX_RECORDS) {
-      truncated = true
-      break
-    }
-  }
-  if (page >= MATCHES_MAX_PAGES) {
-    truncated = true
-  }
-
-  let oldest: number | null = null
-  for (const item of items) {
-    if (item.startTime === null) {
-      continue
-    }
-    const time = Date.parse(item.startTime)
-    if (Number.isFinite(time) && (oldest === null || time < oldest)) {
-      oldest = time
-    }
-  }
+  const rows = response.value.slice(0, MATCHES_MAX_RECORDS)
+  const parsed = parsePlayerMatchFeed(rows)
+  if (parsed === null || (rows.length > 0 && parsed.length === 0)) return invalid()
+  const items = [...new Map(parsed.map(item => [item.matchId, item])).values()]
+  const oldestMatchTime = items.reduce<string | null>((oldest, item) =>
+    item.startTime !== null && (oldest === null || item.startTime < oldest) ? item.startTime : oldest, null)
 
   return {
     ok: true,
-    value: {
-      items,
-      truncated,
-      oldestMatchTime: oldest === null ? null : new Date(oldest).toISOString(),
-    },
+    value: { items, truncated: response.value.length >= MATCHES_MAX_RECORDS || parsed.length < rows.length, oldestMatchTime },
   }
 }
 

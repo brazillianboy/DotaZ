@@ -131,13 +131,14 @@ export default function AppHeader() {
                 </NavLink>
               </li>
               <li>
-                <span
-                  className="main-nav__link main-nav__link--disabled"
-                  aria-disabled="true"
-                  title={t('nav.sectionSoon')}
-                >
+                <span className="main-nav__link main-nav__link--disabled" aria-disabled="true" title={t('nav.sectionSoon')}>
                   {t('nav.meta')}
                 </span>
+              </li>
+              <li>
+                <NavLink to="/players" className="main-nav__link">
+                  {t('profile.mode.public')}
+                </NavLink>
               </li>
               <li>
                 <NavLink to="/history" className="main-nav__link">

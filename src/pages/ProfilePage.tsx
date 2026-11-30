@@ -1,13 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
-import ProfileActivity from '../components/ProfileActivity'
+import ProfileGameplay from '../components/ProfileGameplay'
+import ProfileModeNav from '../components/ProfileModeNav'
+import SpecularButton from '../components/home/react-bits/SpecularButton'
 import ProfileHeader from '../components/ProfileHeader'
-import ProfileLaneRoles from '../components/ProfileLaneRoles'
-import ProfileOverview from '../components/ProfileOverview'
 import ProfileProgress from '../components/ProfileProgress'
-import ProfileRecentMatches from '../components/ProfileRecentMatches'
 import ProfileSavedAnalyses, { type SavedAnalysesState } from '../components/ProfileSavedAnalyses'
-import ProfileTopHeroes from '../components/ProfileTopHeroes'
 import { useAuth } from '../hooks/useAuth'
 import { useI18n } from '../i18n/I18nContext'
 import { loadHistoryPage } from '../lib/historyFlow'
@@ -46,6 +44,11 @@ type PlayerViewState =
  * в загрузчике и `AbortController` в эффекте).
  */
 export default function ProfilePage() {
+  const { user } = useAuth()
+  return <PersonalProfile key={user?.id ?? 'guest'} />
+}
+
+function PersonalProfile() {
   const { user, loading: authLoading, steamIdentity, isSteamConfigured, startSteamLink } = useAuth()
   const { t } = useI18n()
 
@@ -65,9 +68,9 @@ export default function ProfilePage() {
       : createHistoryReportsService(createSupabaseHistoryReportsClient(supabase))
   }, [])
 
-  const currentKey = `${user?.id ?? ''}:${steamIdentity?.steamId64 ?? ''}`
-  const accountId =
-    steamIdentity === null ? null : accountIdFromSteamId64(steamIdentity.steamId64)
+  const steamId64 = steamIdentity?.steamId64 ?? null
+  const currentKey = `${user?.id ?? ''}:${steamId64 ?? ''}`
+  const accountId = accountIdFromSteamId64(steamId64)
 
   async function handleLink() {
     if (linking) {
@@ -84,7 +87,7 @@ export default function ProfilePage() {
 
   /** Загрузка публичных данных OpenDota (только для выбранного account_id). */
   useEffect(() => {
-    if (authLoading || steamIdentity === null) {
+    if (authLoading || steamId64 === null) {
       setPlayerState({ status: 'idle' })
       return
     }
@@ -124,9 +127,7 @@ export default function ProfilePage() {
       })
 
     return () => controller.abort()
-    // currentKey/accountId выводятся из user и steamIdentity.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authLoading, user, steamIdentity, reloadToken, loader, currentKey, accountId])
+  }, [authLoading, steamId64, reloadToken, loader, currentKey, accountId])
 
   /** Загрузка сохранённых отчётов (только текущего пользователя, RLS на сервере). */
   useEffect(() => {
@@ -190,6 +191,7 @@ export default function ProfilePage() {
     return (
       <section className="stub">
         <div className="container">
+          <ProfileModeNav mode="personal" />
           <div className="stub__panel panel">
             <span className="badge badge--warn">{t('profile.badge')}</span>
             <h1 className="stub__title">{t('profile.title')}</h1>
@@ -227,6 +229,7 @@ export default function ProfilePage() {
   return (
     <section className="page page--profile">
       <div className="container">
+        <ProfileModeNav mode="personal" />
         <ProfileHeader steamIdentity={steamIdentity} accountId={accountId} />
 
         {accountId === null && (
@@ -252,9 +255,9 @@ export default function ProfilePage() {
             <p className="stub__text">{t('profile.unavailable')}</p>
             <p className="stub__hint">{t('profile.unavailableHint')}</p>
             <div className="stub__actions">
-              <button type="button" className="btn btn--primary" onClick={handleRetry}>
+              <SpecularButton size="sm" animated={false} onClick={handleRetry}>
                 {t('profile.retryAll')}
-              </button>
+              </SpecularButton>
             </div>
           </div>
         )}
@@ -269,40 +272,7 @@ export default function ProfilePage() {
               <a href="#profile-progress-title">{t('profile.progress.title')}</a>
             </nav>
 
-            <ProfileOverview
-              record={view.data.record}
-              recordError={view.data.errors.record ?? null}
-              latestMatch={view.data.recentMatches?.[0] ?? null}
-              recentError={view.data.errors.recent ?? null}
-              onRetry={handleRetry}
-            />
-
-            <div className="profile-grid">
-              <ProfileTopHeroes
-                heroes={view.data.heroes}
-                error={view.data.errors.heroes ?? null}
-                onRetry={handleRetry}
-              />
-              <ProfileLaneRoles
-                lanes={view.data.lanes}
-                error={view.data.errors.lanes ?? null}
-                onRetry={handleRetry}
-              />
-            </div>
-
-            <ProfileRecentMatches
-              matches={view.data.recentMatches}
-              skipped={view.data.recentSkipped}
-              error={view.data.errors.recent ?? null}
-              onRetry={handleRetry}
-            />
-
-            <ProfileActivity
-              history={view.data.history}
-              error={view.data.errors.history ?? null}
-              fetchedAt={view.data.fetchedAt}
-              onRetry={handleRetry}
-            />
+            <ProfileGameplay data={view.data} onRetry={handleRetry} />
 
             <div className="profile-grid">
               <ProfileSavedAnalyses state={reportsState} onRetry={handleRetry} />

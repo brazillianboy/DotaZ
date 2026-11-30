@@ -1,6 +1,7 @@
 import type { OpenDotaError, OpenDotaErrorKind } from '../lib/opendota'
 import type { TranslationKey } from '../i18n/translations'
 import { useI18n } from '../i18n/I18nContext'
+import SpecularButton from './home/react-bits/SpecularButton'
 
 /**
  * Пояснение недоступной секции профиля (Task 20B).
@@ -45,9 +46,9 @@ export default function ProfileErrorNote({ error, onRetry }: ProfileErrorNotePro
         {t('profile.noZeroNote')}
       </p>
       {onRetry !== undefined && (
-        <button type="button" className="btn btn--ghost profile-error__retry" onClick={onRetry}>
+        <SpecularButton size="sm" animated={false} className="profile-error__retry" onClick={onRetry}>
           {t('profile.retry')}
-        </button>
+        </SpecularButton>
       )}
     </div>
   )

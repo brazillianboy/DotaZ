@@ -60,7 +60,21 @@
 .match-timechart svg text { fill: currentColor; font: 14px var(--font-sans); }
 .timeline-grid { stroke: #313744; vector-effect: non-scaling-stroke; }
 .timeline-grid[data-zero="true"] { stroke: #717a8b; }
-.match-timechart__line { fill: none; stroke-width: 1.6; vector-effect: non-scaling-stroke; }
+.match-timechart__line {
+  fill: none;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .match-timechart__series { animation: match-timechart-reveal 950ms ease-out; }
+  .match-report__panel[hidden] .match-timechart__series { animation: none; }
+}
+@keyframes match-timechart-reveal {
+  from { clip-path: inset(0 93% 0 0) view-box; }
+  to { clip-path: inset(0) view-box; }
+}
 .match-timechart__line[data-focus="true"] { stroke-width: 3; }
 .match-timechart__point { stroke: #11141d; stroke-width: 1; }
 .match-timechart__crosshair {

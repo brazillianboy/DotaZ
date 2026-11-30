@@ -24,3 +24,7 @@ project_id = "dotaz"
 [functions.steam-auth]
 # Публичные шаги Steam OpenID 2.0 не могут требовать JWT на уровне шлюза.
 verify_jwt = false
+
+[functions.steam-public-profile]
+# Публичные метаданные Valve, без чтения базы DotaZ.
+verify_jwt = false

@@ -67,6 +67,34 @@ describe('createPlayerProfileLoader', () => {
     expect(result.status).toBe('unavailable')
   })
 
+  it('keeps successful sections and retries only failed sections after Retry-After', async () => {
+    const service = baseService()
+    let now = 1000
+    let recordRequests = 0
+    let heroRequests = 0
+    service.fetchRecord = async () => {
+      recordRequests++
+      return ok(RECORD)
+    }
+    const heroes = service.fetchHeroStats
+    service.fetchHeroStats = async (id) => {
+      heroRequests++
+      if (heroRequests === 1) {
+        return { ok: false, error: { kind: 'rate_limited', status: 429, retryAt: 61_000, message: 'OpenDota' } }
+      }
+      return heroes(id)
+    }
+    const loader = createPlayerProfileLoader(service, { now: () => now })
+    expect(await loader.load(70388657)).toMatchObject({ status: 'ok', data: { record: RECORD, heroes: null } })
+    expect(await loader.load(70388657, { force: true })).toMatchObject({ status: 'ok', fromCache: true })
+    expect(await loader.load(169802, { force: true })).toMatchObject({ status: 'unavailable' })
+    expect(heroRequests).toBe(1)
+    now = 61_001
+    expect(await loader.load(70388657, { force: true })).toMatchObject({ status: 'ok', data: { errors: {} } })
+    expect(heroRequests).toBe(2)
+    expect(recordRequests).toBe(1)
+  })
+
   it('возвращает aborted при заранее отменённом сигнале', async () => {
     const loader = createPlayerProfileLoader(baseService(), { now: () => 0 })
     const controller = new AbortController()

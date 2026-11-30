@@ -9,7 +9,7 @@ describe('timeline chart accessibility', () => {
   it('exposes an English keyboard time selector and named values alongside the plot', () => {
     const html = renderToStaticMarkup(
       <I18nProvider initialLocale="en">
-        <TimeChart title="Hero damage" focus={null} end={120} lines={[
+        <TimeChart title="Hero damage" focus={null} end={120} animationKey="damage" lines={[
           { id: 0, label: 'Lion', color: '#fff', points: [{ time: 0, value: 0 }, { time: 120, value: 14 }] },
         ]} />
       </I18nProvider>,
@@ -19,13 +19,14 @@ describe('timeline chart accessibility', () => {
     expect(html).toContain('Hero damage')
     expect(html).toContain('Lion')
     expect(html).toContain('Some minutes or players have no samples')
+    expect(html).toContain('class="match-timechart__series"')
     expect(html).not.toMatch(/<path d="[^"]*L/)
   })
 
   it('explains missing early measurements in Russian without drawing axes', () => {
     const html = renderToStaticMarkup(
       <I18nProvider initialLocale="ru">
-        <TimeChart lines={[]} title="Опыт" end={900} focus={null} />
+        <TimeChart lines={[]} title="Опыт" end={900} focus={null} animationKey="xp" />
       </I18nProvider>,
     )
     expect(html).toContain('нет подтверждённых замеров')
@@ -65,9 +66,22 @@ describe('TimeChart recorded samples', () => {
     expect(html).toContain('XP advantage')
   })
 
+  it('lists players in descending order by the sampled value with ties kept in order and missing values last', () => {
+    const html = renderToStaticMarkup(<I18nProvider initialLocale="en">
+      <TimeChart title="Gold" end={60} focus={0} animationKey="gold" lines={[
+        { id: 0, label: 'No data', color: '#fff', points: [{ time: 60, value: 999 }] },
+        { id: 1, label: 'Zero', color: '#fff', points: [{ time: 0, value: 0 }] },
+        { id: 2, label: 'First', color: '#fff', points: [{ time: 0, value: 200 }] },
+        { id: 3, label: 'Second', color: '#fff', points: [{ time: 0, value: 200 }] },
+      ]} />
+    </I18nProvider>)
+    const labels = [...html.matchAll(/class="timeline-values__name">([^<]+)</g)].map(match => match[1])
+    expect(labels).toEqual(['First', 'Second', 'Zero', 'No data'])
+  })
+
   it('keeps the portrait and sample on the correct named series and marks a missing player sample', () => {
     const html = renderToStaticMarkup(<I18nProvider initialLocale="en">
-      <TimeChart title="Gold" end={60} focus={128} lines={[
+      <TimeChart title="Gold" end={60} focus={128} animationKey="gold" lines={[
         { id: 128, heroId: 6, label: 'Drow Ranger', color: '#afa', points: [{ time: 0, value: 456 }] },
         { id: 0, heroId: 1, label: 'Anti-Mage', color: '#faa', points: [{ time: 60, value: 760 }] },
       ]} />

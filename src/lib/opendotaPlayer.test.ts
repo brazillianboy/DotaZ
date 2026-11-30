@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
   createOpenDotaPlayerService,
@@ -123,88 +123,55 @@ describe('parsePlayerMatchFeed', () => {
   })
 })
 
-describe('fetchMatchesWindow (пагинация, дедупликация, rate-limit)', () => {
-  function offsetFetch(handlers: Record<string, () => unknown[]>) {
-    return (async (input: string) => {
-      const offset = String(input).match(/offset=(\d+)/)?.[1] ?? '0'
-      const body = handlers[offset] ? handlers[offset]() : []
-      return { ok: true, status: 200, json: async () => body }
-    }) as unknown as typeof fetch
-  }
-
-  it('останавливается на неполной странице и не обрезает историю', async () => {
-    const service = createOpenDotaPlayerService(
-      offsetFetch({
-        '0': () => [{ match_id: 1, start_time: 1795017226 }, { match_id: 2, start_time: 1795017000 }],
-      }),
-    )
+describe('fetchMatchesWindow', () => {
+  it('requests the calendar in one call, deduplicates and tracks the oldest date', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json([
+      { match_id: 1, start_time: 1795017226 },
+      { match_id: 1, start_time: 1795017226 },
+      { match_id: 2, start_time: 1795017000 },
+    ]))
+    const service = createOpenDotaPlayerService(fetcher)
     const result = await service.fetchMatchesWindow(70388657, { daysBack: 90 })
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.value.items.map((item) => item.matchId).sort()).toEqual(['1', '2'])
-      expect(result.value.truncated).toBe(false)
-    }
+    expect(fetcher).toHaveBeenCalledTimes(1)
+    const url = new URL(String(fetcher.mock.calls[0][0]))
+    expect(url.searchParams.get('limit')).toBe(String(MATCHES_MAX_RECORDS))
+    expect(url.searchParams.get('date')).toBe('90')
+    expect(url.searchParams.getAll('project')).toEqual(['match_id', 'start_time'])
+    expect(result).toEqual({ ok: true, value: {
+      items: [
+        { matchId: '1', startTime: new Date(1795017226 * 1000).toISOString() },
+        { matchId: '2', startTime: new Date(1795017000 * 1000).toISOString() },
+      ],
+      truncated: false, oldestMatchTime: new Date(1795017000 * 1000).toISOString(),
+    } })
   })
 
-  it('листает полные страницы, дедуплицирует и останавливается на короткой странице', async () => {
-    const page = (base: number) =>
-      Array.from({ length: 100 }, (_, i) => ({ match_id: base + i, start_time: 1795017226 - i }))
-    const service = createOpenDotaPlayerService(
-      offsetFetch({
-        '0': () => page(1), // матчи 1..100
-        '100': () => page(99), // матчи 99..198 (99 и 100 — дубли)
-      }),
-    )
-    const result = await service.fetchMatchesWindow(70388657, { daysBack: 90 })
+  it('keeps the 3000-record limit and marks the sample as truncated', async () => {
+    const history = Array.from({ length: MATCHES_MAX_RECORDS + 1 }, (_, index) =>
+      ({ match_id: index + 1, start_time: 1795017226 - index }))
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json(history))
+    const result = await createOpenDotaPlayerService(fetcher).fetchMatchesWindow(70388657, { daysBack: 90 })
     expect(result.ok).toBe(true)
     if (result.ok) {
-      // 100 + 98 новых; дубли 99/100 отброшены.
-      expect(result.value.items.length).toBe(198)
-      expect(new Set(result.value.items.map((item) => item.matchId)).size).toBe(198)
-      expect(result.value.truncated).toBe(false)
-    }
-  })
-
-  it('обрывает пагинацию по лимиту записей и помечает truncated', async () => {
-    let nextId = 1
-    const service = createOpenDotaPlayerService(
-      (async () => ({
-        ok: true,
-        status: 200,
-        json: async () =>
-          Array.from({ length: 100 }, () => ({ match_id: nextId++, start_time: 1795017226 })),
-      })) as unknown as typeof fetch,
-    )
-    const result = await service.fetchMatchesWindow(70388657, { daysBack: 90 })
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.value.items.length).toBe(MATCHES_MAX_RECORDS)
+      expect(result.value.items).toHaveLength(MATCHES_MAX_RECORDS)
       expect(result.value.truncated).toBe(true)
     }
+    expect(fetcher).toHaveBeenCalledTimes(1)
   })
 
-  it('повторяет запрос после rate-limit (429)', async () => {
-    let calls = 0
-    const service = createOpenDotaPlayerService(
-      (async () => {
-        calls += 1
-        if (calls === 1) {
-          return { ok: false, status: 429, json: async () => ({}) }
-        }
-        return {
-          ok: true,
-          status: 200,
-          json: async () => [{ match_id: 1, start_time: 1795017226 }],
-        }
-      }) as unknown as typeof fetch,
+  it('reports an exhausted quota with Retry-After and sends no automatic retry', async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(null, { status: 429, headers: { 'Retry-After': '45' } }),
     )
-    const result = await service.fetchMatchesWindow(70388657, { daysBack: 90 })
-    expect(result.ok).toBe(true)
-    if (result.ok) {
-      expect(result.value.items.map((item) => item.matchId)).toEqual(['1'])
+    const now = Date.now()
+    const result = await createOpenDotaPlayerService(fetcher).fetchMatchesWindow(70388657, { daysBack: 90 })
+    expect(result).toMatchObject({ ok: false, error: { kind: 'rate_limited', status: 429 } })
+    if (!result.ok) {
+      expect(result.error.retryAt).toBeGreaterThanOrEqual(now + 45000)
+      expect(result.error.retryAt).toBeLessThanOrEqual(Date.now() + 45000)
     }
-    expect(calls).toBe(2)
-  }, 5000)
+    expect(fetcher).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('createOpenDotaPlayerService (фейковый fetch, без сети)', () => {

@@ -20,13 +20,7 @@ export const HEATMAP_HISTORY_WINDOW_DAYS = 3650
 /** Минимальное число матчей с определённой линией, при котором распределение показывается. */
 export const MIN_LANE_SAMPLE = 20
 
-/** Размер страницы истории матчей OpenDota (`/players/{id}/matches`). */
-export const MATCHES_PAGE_LIMIT = 100
-
-/** Верхняя граница пагинации: не больше этого числа страниц за один вызов. */
-export const MATCHES_MAX_PAGES = 30
-
-/** Верхняя граница числа полученных записей: защита от бесконечной выгрузки. */
+/** Максимум записей OpenDota в выборке для календаря. */
 export const MATCHES_MAX_RECORDS = 3000
 
 const SECONDS_IN_DAY = 86_400

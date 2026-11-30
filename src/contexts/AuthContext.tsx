@@ -1,8 +1,11 @@
-import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session, User } from '@supabase/supabase-js'
 
 import { mapAuthError, mapAuthErrorCode, NOT_CONFIGURED_MESSAGE } from '../lib/authErrors'
 import type { AuthErrorCode } from '../i18n/errors'
+import { fetchPublicSteamProfile } from '../lib/publicPlayer'
+import { sanitizeAvatarUrl, sanitizeDisplayName, type SteamPublicProfile } from '../lib/steam/profile'
+import { accountIdFromSteamId64, steamProfileUrl } from '../lib/steam/steamId'
 import { getSupabase, isSupabaseConfigured } from '../lib/supabase'
 import {
   beginSteamExchange,
@@ -26,12 +29,7 @@ export interface AuthActionResult {
 }
 
 /** Публичные метаданные привязанного Steam-аккаунта (Task 20A). */
-export interface SteamIdentityView {
-  steamId64: string
-  personaName: string | null
-  avatarUrl: string | null
-  profileUrl: string | null
-}
+export type SteamIdentityView = SteamPublicProfile
 
 export interface AuthContextValue {
   /** Текущий аутентифицированный пользователь (Supabase Auth — источник истины). */
@@ -74,7 +72,24 @@ const FAILURE_BASE = { ok: false, needsEmailConfirmation: false, errorCode: null
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(true)
-  const [steamIdentity, setSteamIdentity] = useState<SteamIdentityView | null>(null)
+  const [steamProfile, setSteamProfile] = useState<{ owner: string; identity: SteamIdentityView } | null>(null)
+  const [publicSteamProfile, setPublicSteamProfile] = useState<typeof steamProfile>(null)
+  const steamRequest = useRef(0)
+  const owner = session?.user.id ?? null
+  const linkedIdentity = steamProfile?.owner === owner ? steamProfile.identity : null
+  const linkedSteamId = linkedIdentity?.steamId64 ?? null
+  const needsPublicProfile = linkedIdentity !== null &&
+    (linkedIdentity.personaName === null || linkedIdentity.avatarUrl === null)
+  const steamIdentity = useMemo(() => {
+    if (linkedIdentity === null || publicSteamProfile?.owner !== owner ||
+        publicSteamProfile.identity.steamId64 !== linkedIdentity.steamId64) return linkedIdentity
+
+    return {
+      ...linkedIdentity,
+      personaName: linkedIdentity.personaName ?? publicSteamProfile.identity.personaName,
+      avatarUrl: linkedIdentity.avatarUrl ?? publicSteamProfile.identity.avatarUrl,
+    }
+  }, [linkedIdentity, owner, publicSteamProfile])
   const isConfigured = isSupabaseConfigured()
   const steamConfigured = isSteamConfigured()
 
@@ -179,35 +194,52 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const refreshSteamIdentity = useCallback(async (): Promise<void> => {
     const supabase = getSupabase()
     const currentUser = session?.user ?? null
+    const request = ++steamRequest.current
     if (!supabase || currentUser === null) {
-      setSteamIdentity(null)
+      setSteamProfile(null)
       return
     }
     try {
       const { data, error } = await supabase
         .from('steam_identities')
-        .select('steam_id64, persona_name, avatar_url, profile_url')
+        .select('steam_id64, persona_name, avatar_url')
         .eq('user_id', currentUser.id)
         .maybeSingle()
-      if (error !== null || data === null) {
-        setSteamIdentity(null)
+      if (request !== steamRequest.current) return
+      if (error !== null || data === null || typeof data.steam_id64 !== 'string') {
+        setSteamProfile(null)
         return
       }
-      setSteamIdentity({
-        steamId64: String(data.steam_id64),
-        personaName: (data.persona_name as string | null) ?? null,
-        avatarUrl: (data.avatar_url as string | null) ?? null,
-        profileUrl: (data.profile_url as string | null) ?? null,
-      })
+      setSteamProfile({ owner: currentUser.id, identity: {
+        steamId64: data.steam_id64,
+        personaName: sanitizeDisplayName(data.persona_name),
+        avatarUrl: sanitizeAvatarUrl(data.avatar_url),
+        profileUrl: steamProfileUrl(data.steam_id64),
+      } })
     } catch {
-      // Отсутствие таблицы или сети не должно ломать вход: личность остаётся сессией Supabase.
-      setSteamIdentity(null)
+      if (request === steamRequest.current) setSteamProfile(null)
     }
   }, [session])
 
   useEffect(() => {
     void refreshSteamIdentity()
+    return () => { steamRequest.current++ }
   }, [refreshSteamIdentity])
+
+  // Публичный API дополняет только отображаемые поля уже подтверждённой привязки.
+  useEffect(() => {
+    if (owner === null || linkedSteamId === null || !needsPublicProfile) return
+    const accountId = accountIdFromSteamId64(linkedSteamId)
+    if (accountId === null) return
+
+    const controller = new AbortController()
+    void fetchPublicSteamProfile(accountId, controller.signal).then(result => {
+      if (!controller.signal.aborted && result.kind === 'ok' && result.profile.steamId64 === linkedSteamId) {
+        setPublicSteamProfile({ owner, identity: result.profile })
+      }
+    })
+    return () => controller.abort()
+  }, [owner, linkedSteamId, needsPublicProfile])
 
   /**
    * Начало входа через Steam: готовит PKCE-секрет и переходит на серверную
