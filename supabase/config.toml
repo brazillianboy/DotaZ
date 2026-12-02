@@ -28,3 +28,7 @@ verify_jwt = false
 [functions.steam-public-profile]
 # Публичные метаданные Valve, без чтения базы DotaZ.
 verify_jwt = false
+
+[functions.stratz-health]
+# JWT на шлюзе, действующая сессия и UUID владельца проверяются в обработчике.
+verify_jwt = true
