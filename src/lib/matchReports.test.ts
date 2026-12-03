@@ -23,6 +23,8 @@ import {
   type ReportDbError,
 } from './matchReports'
 import { normalizeMatch } from './normalizeMatch'
+import { resolvePlayerLane } from './laneOutcomes'
+import { stratzLanes } from '../../supabase/functions/_shared/stratzLaneContract'
 import type { NormalizedMatch } from '../types/match'
 
 /**
@@ -656,6 +658,26 @@ describe('Обратная совместимость снимков (интер
     // Журнал покупок за матч в старом формате отсутствует — секция предметов
     // покажет пояснение, а не выдуманные данные.
     expect(player.purchaseLog).toBeNull()
+  })
+
+  it('дополняет линию старого отчёта только при чтении, сохраняя исходные данные и анализ', () => {
+    const row = legacyRow()
+    const original = JSON.stringify(row)
+    const parsed = parseStoredMatchReport(row)
+    if (!parsed.ok) throw new Error('Empty legacy report')
+    const match = parsed.view.match
+    const player = match.players[0]
+    const before = JSON.stringify(parsed.view)
+    expect(player.lane_role).toBeNull()
+    expect(resolvePlayerLane(match, '9007760151', player, { status: 'ready', data: {
+      matchId: '9007760151', source: 'stratz', status: 'parsed', gameMode: 'ALL_PICK_RANKED',
+      durationSeconds: 2069, didRadiantWin: true, timing: 'standard',
+      lanes: stratzLanes.map(lane => ({ matchId: '9007760151', source: 'stratz', lane,
+        state: 'unavailable', winner: null, providerOutcome: null, reason: 'missing', assessedAtSeconds: null })),
+      playerLanes: [{ slot: 0, team: 'radiant', heroId: 6, lane: 'top', accountId: null }],
+    } })).toEqual({ lane: 'top', source: 'stratz' })
+    expect(JSON.stringify(parsed.view)).toBe(before)
+    expect(JSON.stringify(row)).toBe(original)
   })
 
   it('новые снимки записываются в версии 2 с интервалом и журналом покупок', () => {

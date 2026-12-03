@@ -1,11 +1,13 @@
 import { filterEarlyGamePurchases, itemDisplayName, sortPurchasesChronologically } from '../lib/items'
 import { LANING_INTERVAL_LABEL, hasLaningFacts, laningIntervalEndLabel } from '../lib/laning'
 import type { NormalizedPlayer } from '../types/match'
+import type { PlayerLane } from '../lib/laneOutcomes'
 import { useI18n } from '../i18n/I18nContext'
-import { durationText, laneEfficiencyText, playerText, statText } from '../i18n/viewLabels'
+import { durationText, laneEfficiencyText, playerLaneText, playerText, statText } from '../i18n/viewLabels'
 
 interface LaneReportProps {
   player: NormalizedPlayer | null
+  lane?: PlayerLane
 }
 
 /**
@@ -27,7 +29,7 @@ interface LaneReportProps {
  * одного предмета сохраняются как отдельные события. Сырой журнал в нормализованных
  * данных не изменяется.
  */
-export default function LaneReport({ player }: LaneReportProps) {
+export default function LaneReport({ player, lane }: LaneReportProps) {
   const { t, locale } = useI18n()
 
   if (player === null) {
@@ -59,7 +61,10 @@ export default function LaneReport({ player }: LaneReportProps) {
       <h2 className="match-section__title" id="lane-report-title">
         {t('laning.title', { interval })}
       </h2>
-      <p className="lane-report__subject">{playerText(t, player)}</p>
+      <p className="lane-report__subject">
+        {playerText(t, player)}
+        {lane && <> · <span data-source={lane.source ?? undefined}>{playerLaneText(t, lane)}</span></>}
+      </p>
 
       {!hasLaningFacts(laning) ? (
         <p className="auth-alert auth-alert--error" role="status">

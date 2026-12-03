@@ -214,8 +214,6 @@
   gap: 12px;
 }
 .match-overview__signals:not(:has(.match-overview-map)) { grid-template-columns: minmax(0, 1fr) minmax(140px, .35fr); }
-.match-overview__signals:not(:has(.match-overview-lanes)) { grid-template-columns: minmax(145px, 1fr) minmax(0, 2.65fr); }
-.match-overview__signals:not(:has(.match-overview-map, .match-overview-lanes)) { grid-template-columns: minmax(0, 1fr); }
 .match-overview-map .buildings__map-frame { max-width: 100%; }
 .match-overview-map .map-marker { width: 13px; height: 13px; }
 .overview-chart__summary, .overview-chart__events ul, .match-overview-lanes ul {
@@ -251,16 +249,58 @@
 .overview-chart__events ul { display: flex; gap: 4px; flex-wrap: wrap; }
 .overview-chart__events li { color: var(--text-secondary); background: #ffffff08; font-size: .72rem; padding: 3px 6px; border-radius: 5px; }
 .overview-chart__events time { color: #e4be8b; margin-right: 5px; }
-.match-overview-lanes li { padding: 6px 0; border-top: 1px solid #ffffff15; }
-.match-overview-lanes li > strong { font-size: .78rem; }
-.overview-lane { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; margin-top: 4px; }
-.overview-lane__side { display: flex; flex-wrap: wrap; gap: 2px; padding: 3px; border-radius: 4px; background: #436d5438; }
-.overview-lane__side--dire { background: #9f4b6335; }
-.overview-lane .hero-avatar img { display: block; width: 30px; height: 17px; object-fit: cover; border-radius: 2px; }
+.match-overview-lanes { min-width: 0; }
+.match-overview-lanes ul { display: grid; gap: 6px; }
+.overview-lane__status { color: var(--text-secondary); font-size: .74rem; margin-bottom: 8px; }
+.overview-lane__status:empty { margin-bottom: 0; }
+.overview-lane {
+  display: grid;
+  gap: 5px;
+  padding: 7px 8px;
+  border: 1px solid #ffffff1a;
+  border-radius: 7px;
+  background: linear-gradient(135deg, #30242d6e, #171821a6);
+  box-shadow: inset 0 1px #ffffff08;
+  transition: border-color .18s ease, box-shadow .18s ease;
+}
+.overview-lane > strong { font-size: .78rem; overflow-wrap: anywhere; }
+.overview-lane__teams { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; }
+.overview-lane__side {
+  grid-column: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 4px;
+  background: #436d5438;
+}
+.overview-lane__side--dire { grid-column: 2; background: #9f4b6335; }
+.overview-lane__side .hero-avatar { margin: 0; }
+.overview-lane .hero-avatar img {
+  display: block;
+  width: 30px;
+  height: 17px;
+  object-fit: cover;
+  border-radius: 2px;
+  transition: filter .16s ease;
+}
+.overview-lane__result { font-size: .77rem; color: var(--text-secondary); }
+.overview-lane[data-outcome="radiant"] .overview-lane__result { color: #87e5ae; }
+.overview-lane[data-outcome="dire"] .overview-lane__result { color: #ff9a9d; }
+.overview-lane[data-outcome="draw"] .overview-lane__result { color: #e9d9b7; }
+.overview-lane:not([data-outcome="unavailable"]) .overview-lane__result { animation: overview-tooltip .23s ease-out both; }
+.overview-lane__skeleton {
+  width: min(94px, 100%);
+  min-height: .96rem;
+  background: linear-gradient(100deg, #ffffff12, #ac557b38, #ffffff12);
+  border-radius: 4px;
+}
 
 @media (hover: hover) {
   .overview-player:hover { transform: translateY(-2px); border-color: #e496ac; }
   .overview-player:hover::after { opacity: 1; }
+  .overview-lane:hover { border-color: #b66580a1; box-shadow: inset 0 0 18px #ee366018; }
+  .overview-lane .hero-avatar:hover img { filter: brightness(1.16); }
 }
 @media (min-width: 950px) and (hover: hover) and (pointer: fine) {
   .match-overview-chart .match-timechart__plot[data-inspecting="true"] .match-timechart__readout {
@@ -281,7 +321,9 @@
   .match-overview .match-overview__signals {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .match-overview-chart { grid-column: 1 / -1; grid-row: 1; }
+  .match-overview-chart { grid-column: auto; }
+  .match-overview-lanes { grid-column: 1 / -1; }
+  .match-overview__signals:not(:has(.match-overview-map)) .match-overview-chart { grid-column: 1 / -1; }
 }
 @media (max-width: 550px) {
   .match-result__bar { grid-template-columns: 1fr 1fr; }
@@ -296,6 +338,8 @@
 @media (prefers-reduced-motion: reduce) {
   .match-result__crest, .match-result__outcome[data-won="true"], .overview-player, .overview-player::after,
   .match-timechart--overview .match-timechart__crosshair,
+  .overview-lane, .overview-lane .hero-avatar img,
+  .overview-lane:not([data-outcome="unavailable"]) .overview-lane__result,
   .match-overview-chart .match-timechart__plot[data-inspecting="true"] .match-timechart__readout {
     animation: none;
     transition: none;

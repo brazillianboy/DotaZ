@@ -2,6 +2,7 @@ import type { TranslationKey } from './translations'
 import { formatPercentValue, formatUtcDateTime } from './formatters'
 import type { Locale } from './translations'
 import type { NormalizedPlayer, PlayerTeam } from '../types/match'
+import type { PlayerLane } from '../lib/laneOutcomes'
 
 /**
  * Локальные подписи представления (Task 13).
@@ -11,6 +12,18 @@ import type { NormalizedPlayer, PlayerTeam } from '../types/match'
  */
 
 type Translate = (key: TranslationKey, params?: Record<string, string | number>) => string
+
+export function playerLaneText(t: Translate, { lane }: PlayerLane): string {
+  return t(lane === 'middle' ? 'match.overview.lane.mid' : `match.overview.lane.${lane}`)
+}
+
+export function openDotaLaneRoleText(t: Translate, role: number | null): string {
+  if (role === 1) return t('bench.role.safe')
+  if (role === 2) return t('bench.role.mid')
+  if (role === 3) return t('bench.role.off')
+  if (role === 4) return t('bench.role.jungle')
+  return t('bench.role.unknown')
+}
 
 /** Длительность в секундах → «MM:SS» или локализованное «нет данных». */
 export function durationText(t: Translate, seconds: number | null): string {

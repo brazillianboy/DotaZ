@@ -19,6 +19,8 @@ import MatchParseNotice from '../components/MatchParseNotice'
 import ReportPersistenceNotice from '../components/ReportPersistenceNotice'
 import TeamOverview from '../components/TeamOverview'
 import { useAuth } from '../hooks/useAuth'
+import { useLaneOutcomes } from '../hooks/useLaneOutcomes'
+import { resolvePlayerLane } from '../lib/laneOutcomes'
 import {
   loadOrCreatePersonalReport,
   retrySaveReport,
@@ -96,7 +98,7 @@ const PARSE_PHASE_TO_FLOW: Record<MatchParsePhase, MatchReportFlowPhase> = {
  */
 export default function MatchPage() {
   const { matchId } = useParams<{ matchId: string }>()
-  const { user, loading: authLoading, isConfigured } = useAuth()
+  const { user, session, loading: authLoading, isConfigured } = useAuth()
   const { t } = useI18n()
   const [attempt, setAttempt] = useState(0)
   const [state, setState] = useState<MatchState>({ status: 'loading' })
@@ -337,7 +339,11 @@ export default function MatchPage() {
   }, [])
 
   const match = enrichedMatch ?? reportMatch
+  const laneOutcomes = useLaneOutcomes(match, matchId, session)
   const selectedPlayer = match ? findPlayerBySlot(match.players, selectedSlot) : null
+  const selectedLane = match && selectedPlayer && state.status === 'report'
+    ? resolvePlayerLane(match, state.view.matchId, selectedPlayer, laneOutcomes)
+    : undefined
 
   // Сохранённые наблюдения из снимка отчёта: правила заново не пересчитываются.
   const selectedAnalysis =
@@ -376,7 +382,7 @@ export default function MatchPage() {
               panels={{
                 overview: (
                   <MatchOverview match={match} requestedId={state.view.matchId} player={selectedPlayer}
-                    onSelect={setSelectedSlot}>
+                    onSelect={setSelectedSlot} laneOutcomes={laneOutcomes}>
                     <MatchParseNotice outcome={parseOutcome} />
                   </MatchOverview>
                 ),
@@ -390,19 +396,19 @@ export default function MatchPage() {
                 items: <>
                   <MatchPurchaseTimeline players={match.players} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
                   {itemTimingSnapshot !== undefined && (
-                    <ItemTimings player={selectedPlayer} patch={match.patch} snapshot={itemTimingSnapshot} />
+                    <ItemTimings player={selectedPlayer} lane={selectedLane} patch={match.patch} snapshot={itemTimingSnapshot} />
                   )}
                   <AbilityBuild players={match.players} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
                 </>,
                 lane: <>
-                  <LaneReport player={selectedPlayer} />
+                  <LaneReport player={selectedPlayer} lane={selectedLane} />
                   {benchmarkSnapshot !== undefined && (
-                    <LaningBenchmarks player={selectedPlayer} patch={match.patch} snapshot={benchmarkSnapshot} />
+                    <LaningBenchmarks player={selectedPlayer} lane={selectedLane} patch={match.patch} snapshot={benchmarkSnapshot} />
                   )}
                 </>,
                 insights: <>
                   {benchmarkSnapshot !== undefined && (
-                    <PlayerInsights player={selectedPlayer} patch={match.patch} snapshot={benchmarkSnapshot} />
+                    <PlayerInsights player={selectedPlayer} lane={selectedLane} patch={match.patch} snapshot={benchmarkSnapshot} />
                   )}
                   <AnalysisReport match={match} player={selectedPlayer} analysis={selectedAnalysis} hasPlayerInsights />
                 </>,

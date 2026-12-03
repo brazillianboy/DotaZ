@@ -135,6 +135,16 @@ describe('LaningBenchmarks — отображение', () => {
     expect(html).toContain('Линия игрока не определена')
   })
 
+  it('показывает линию STRATZ, сохраняя проверку класса OpenDota для сравнения', () => {
+    const html = render('ru', {
+      player: makePlayer(null), patch: 60, snapshot: makeSnapshot(),
+      lane: { lane: 'top', source: 'stratz' },
+    })
+    expect(html).toMatch(/data-source="stratz">[^<]*Верхняя линия/)
+    expect(html).toContain('Для сравнения с нормативами нужен класс линии по OpenDota.')
+    expect(html).not.toContain('Медиана')
+  })
+
   it('старый отчёт за 10 минут показывает отказ вместо ложного сравнения', () => {
     const player = makePlayer()
     const legacy = {

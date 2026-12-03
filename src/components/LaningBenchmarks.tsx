@@ -1,5 +1,6 @@
 import { useI18n } from '../i18n/I18nContext'
-import { statText } from '../i18n/viewLabels'
+import { openDotaLaneRoleText, playerLaneText, statText } from '../i18n/viewLabels'
+import type { PlayerLane } from '../lib/laneOutcomes'
 import {
   BENCHMARK_METRICS,
   compareLaningWithBenchmark,
@@ -14,6 +15,7 @@ import type { NormalizedPlayer } from '../types/match'
 
 interface LaningBenchmarksProps {
   player: NormalizedPlayer | null
+  lane?: PlayerLane
   /** Числовой id патча матча (`patch` OpenDota) — сравниваются только одинаковые патчи. */
   patch: number | null
   /** Проверенный снапшот нормативов; `null` — данных нет или файл невалиден. */
@@ -32,16 +34,8 @@ interface LaningBenchmarksProps {
  *
  * Источник нормативов: OpenDota Explorer (см. `scripts/build-benchmarks.mjs`).
  */
-export default function LaningBenchmarks({ player, patch, snapshot }: LaningBenchmarksProps) {
+export default function LaningBenchmarks({ player, lane, patch, snapshot }: LaningBenchmarksProps) {
   const { t, locale } = useI18n()
-
-  const roleLabel = (role: number | null): string | null => {
-    if (role === 1) return t('bench.role.safe')
-    if (role === 2) return t('bench.role.mid')
-    if (role === 3) return t('bench.role.off')
-    if (role === 4) return t('bench.role.jungle')
-    return null
-  }
 
   const numberFormat = (value: number, signedValue: boolean): string => {
     const text = Math.abs(value).toLocaleString(locale === 'ru' ? 'ru-RU' : 'en-US', {
@@ -74,7 +68,9 @@ export default function LaningBenchmarks({ player, patch, snapshot }: LaningBenc
   }
 
   const statusText = (result: LaningBenchmarkResult): string => {
-    if (result.status === 'missing-role') return t('bench.status.missingRole')
+    if (result.status === 'missing-role') {
+      return t(lane?.source ? 'bench.status.missingOpenDotaRole' : 'bench.status.missingRole')
+    }
     if (result.status === 'missing-patch') return t('bench.status.missingPatch')
     if (result.status === 'patch-mismatch') {
       return t('bench.status.patchMismatch', { patch: result.benchmarkPatch })
@@ -114,7 +110,7 @@ export default function LaningBenchmarks({ player, patch, snapshot }: LaningBenc
     player === null
       ? null
       : `${heroName(player.hero_id) ?? t('common.noData')} · ${
-          roleLabel(player.lane_role) ?? t('bench.role.unknown')
+          lane ? playerLaneText(t, lane) : openDotaLaneRoleText(t, player.lane_role)
         }`
 
   /**
@@ -130,7 +126,7 @@ export default function LaningBenchmarks({ player, patch, snapshot }: LaningBenc
         {t('bench.title', { interval: intervalLabel })}
       </h2>
 
-      {subject !== null && <p className="lane-report__subject">{subject}</p>}
+      {subject !== null && <p className="lane-report__subject" data-source={lane?.source ?? undefined}>{subject}</p>}
 
       {snapshot === null || result === null ? (
         <p className="stub__hint">{t('bench.unavailable')}</p>

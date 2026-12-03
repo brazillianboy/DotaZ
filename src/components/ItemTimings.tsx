@@ -1,4 +1,6 @@
 import { useI18n } from '../i18n/I18nContext'
+import { openDotaLaneRoleText, playerLaneText } from '../i18n/viewLabels'
+import type { PlayerLane } from '../lib/laneOutcomes'
 import { heroName } from '../lib/heroes'
 import { purchaseClockText } from '../lib/items'
 import { buildItemTimeline, type TimelineEntry } from '../lib/itemTimeline'
@@ -15,6 +17,7 @@ import type { NormalizedPlayer } from '../types/match'
 
 interface ItemTimingsProps {
   player: NormalizedPlayer | null
+  lane?: PlayerLane
   /** Числовой id патча матча: сравнение строго в пределах патча. */
   patch: number | null
   /** Нормативы таймингов Task 18; `null` — сравнение недоступно. */
@@ -48,16 +51,8 @@ function isClassified(value: ItemTimingClass): boolean {
  * шкала выводятся только при выборке не меньше порога (100 наблюдений). Медиана
  * не является «оптимальным» временем, поздняя покупка не объявляется ошибкой.
  */
-export default function ItemTimings({ player, patch, snapshot }: ItemTimingsProps) {
+export default function ItemTimings({ player, lane, patch, snapshot }: ItemTimingsProps) {
   const { t } = useI18n()
-
-  const roleLabel = (role: number | null): string | null => {
-    if (role === 1) return t('bench.role.safe')
-    if (role === 2) return t('bench.role.mid')
-    if (role === 3) return t('bench.role.off')
-    if (role === 4) return t('bench.role.jungle')
-    return null
-  }
 
   const timeline = buildItemTimeline(player?.purchaseLog ?? null)
 
@@ -249,7 +244,7 @@ export default function ItemTimings({ player, patch, snapshot }: ItemTimingsProp
     player === null
       ? null
       : `${heroName(player.hero_id) ?? t('common.noData')} · ${
-          roleLabel(player.lane_role) ?? t('bench.role.unknown')
+          lane ? playerLaneText(t, lane) : openDotaLaneRoleText(t, player.lane_role)
         }`
 
   return (
@@ -258,7 +253,7 @@ export default function ItemTimings({ player, patch, snapshot }: ItemTimingsProp
         {t('itemTimings.title')}
       </h2>
 
-      {subject !== null && <p className="lane-report__subject">{subject}</p>}
+      {subject !== null && <p className="lane-report__subject" data-source={lane?.source ?? undefined}>{subject}</p>}
       <p className="stub__hint">{t('itemTimings.lead')}</p>
 
       {timeline.status === 'no-log' ? (

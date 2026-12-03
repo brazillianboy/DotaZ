@@ -1,4 +1,6 @@
 import { useI18n } from '../i18n/I18nContext'
+import { openDotaLaneRoleText, playerLaneText } from '../i18n/viewLabels'
+import type { PlayerLane } from '../lib/laneOutcomes'
 import { heroName } from '../lib/heroes'
 import type { BenchmarkSnapshot } from '../lib/benchmarks'
 import { buildPlayerInsights, type PlayerInsight } from '../lib/insights'
@@ -6,6 +8,7 @@ import type { NormalizedPlayer } from '../types/match'
 
 interface PlayerInsightsProps {
   player: NormalizedPlayer | null
+  lane?: PlayerLane
   /** Числовой id патча матча (для сравнения строго в пределах патча). */
   patch: number | null
   /** Нормативы Task 16; `null` — статистические сравнения недоступны. */
@@ -19,16 +22,8 @@ interface PlayerInsightsProps {
  * отклонения от нормативов Task 16 и подтверждённые события первых 15 минут.
  * Отклонение от медианы не называется ошибкой; причины событий не выдумываются.
  */
-export default function PlayerInsights({ player, patch, snapshot }: PlayerInsightsProps) {
+export default function PlayerInsights({ player, lane, patch, snapshot }: PlayerInsightsProps) {
   const { t } = useI18n()
-
-  const roleLabel = (role: number | null): string | null => {
-    if (role === 1) return t('bench.role.safe')
-    if (role === 2) return t('bench.role.mid')
-    if (role === 3) return t('bench.role.off')
-    if (role === 4) return t('bench.role.jungle')
-    return null
-  }
 
   const insights = buildPlayerInsights({ player, patchId: patch, benchmark: snapshot })
 
@@ -78,7 +73,7 @@ export default function PlayerInsights({ player, patch, snapshot }: PlayerInsigh
     player === null
       ? null
       : `${heroName(player.hero_id) ?? t('common.noData')} · ${
-          roleLabel(player.lane_role) ?? t('bench.role.unknown')
+          lane ? playerLaneText(t, lane) : openDotaLaneRoleText(t, player.lane_role)
         }`
 
   return (
@@ -87,7 +82,7 @@ export default function PlayerInsights({ player, patch, snapshot }: PlayerInsigh
         {t('insights.title')}
       </h2>
 
-      {subject !== null && <p className="lane-report__subject">{subject}</p>}
+      {subject !== null && <p className="lane-report__subject" data-source={lane?.source ?? undefined}>{subject}</p>}
 
       {insights.status === 'no-data' ? (
         <p className="auth-alert auth-alert--error" role="status">

@@ -1,23 +1,18 @@
 import { useId, useMemo, type ReactNode, type PointerEvent } from 'react'
 import { useI18n } from '../i18n/I18nContext'
-import type { TranslationKey } from '../i18n/translations'
-import { kdaText } from '../i18n/viewLabels'
+import { kdaText, playerLaneText } from '../i18n/viewLabels'
 import { heroName } from '../lib/heroes'
 import { groupPlayers } from '../lib/matchView'
 import { hasBuildingData } from '../lib/buildings'
+import { resolvePlayerLane, type LaneOutcomesState, type PlayerLane } from '../lib/laneOutcomes'
 import type { NormalizedMatch, NormalizedPlayer } from '../types/match'
 import BuildingsMap from './BuildingsMap'
 import HeroAvatar from './HeroAvatar'
+import LaneOutcomesPanel from './LaneOutcomesPanel'
 import MatchHeader from './MatchHeader'
 import MatchOverviewChart from './MatchOverviewChart'
 import PlayerStats from './PlayerStats'
 import '../styles/matchOverview.css'
-
-const laneRoles: Partial<Record<number, TranslationKey>> = {
-  1: 'profile.lane.safe', 2: 'profile.lane.mid', 3: 'profile.lane.off', 4: 'profile.lane.jungle',
-}
-// Absolute lane codes from OpenDota's getLaneFromPosData.
-const lanes = [{ id: 3, name: 'top' }, { id: 2, name: 'mid' }, { id: 1, name: 'bottom' }] as const
 
 function followPointer(event: PointerEvent<HTMLButtonElement>) {
   if (event.pointerType === 'touch') return
@@ -27,15 +22,15 @@ function followPointer(event: PointerEvent<HTMLButtonElement>) {
   card.style.setProperty('--card-y', (event.clientY - bounds.top) + 'px')
 }
 
-function PlayerCard({ player, selected, onSelect, numbers }: {
+function PlayerCard({ player, lane, selected, onSelect, numbers }: {
   player: NormalizedPlayer
+  lane: PlayerLane
   selected: boolean
   onSelect: (slot: number) => void
   numbers: Intl.NumberFormat
 }) {
   const { t } = useI18n()
   const hero = heroName(player.hero_id) ?? t('team.heroUnknown', { id: player.hero_id ?? '—' })
-  const role = player.lane_role === null ? undefined : laneRoles[player.lane_role]
   const metrics = [
     { label: 'team.columnNetWorth', value: player.net_worth },
     { label: 'team.columnGpm', value: player.gold_per_min },
@@ -53,7 +48,7 @@ function PlayerCard({ player, selected, onSelect, numbers }: {
           <span className="overview-player__name" title={player.player_name ?? undefined}>
             {player.player_name ?? t('team.unknownPlayer')}
           </span>
-          {role && <span className="overview-player__lane">{t(role)}</span>}
+          <span className="overview-player__lane" data-source={lane.source ?? undefined}>{playerLaneText(t, lane)}</span>
           <span className="overview-player__kda">
             <small>{t('team.columnKda')}</small>
             <b>{kdaText(player.kills, player.deaths, player.assists)}</b>
@@ -69,44 +64,12 @@ function PlayerCard({ player, selected, onSelect, numbers }: {
   )
 }
 
-function LaneGroups({ radiant, dire }: Pick<ReturnType<typeof groupPlayers>, 'radiant' | 'dire'>) {
-  const { t } = useI18n()
-  const groups = lanes.map(lane => ({
-    ...lane,
-    radiant: radiant.filter(player => player.lane === lane.id),
-    dire: dire.filter(player => player.lane === lane.id),
-  })).filter(lane => lane.radiant.length > 0 && lane.dire.length > 0)
-  if (groups.length === 0) return null
-
-  return (
-    <section className="match-overview-lanes panel" aria-labelledby="overview-lanes-title">
-      <h2 id="overview-lanes-title">{t('match.overview.lanes')}</h2>
-      <ul>
-        {groups.map(lane => (
-          <li key={lane.id}>
-            <strong>{t(`match.overview.lane.${lane.name}`)}</strong>
-            <div className="overview-lane">
-              {(['radiant', 'dire'] as const).map(team => (
-                <div key={team} className={'overview-lane__side overview-lane__side--' + team}>
-                  <span className="visually-hidden">{t(team === 'radiant' ? 'team.radiantTitle' : 'team.direTitle')}</span>
-                  {lane[team].map(player => player.hero_id !== null
-                    ? <HeroAvatar key={player.player_slot} heroId={player.hero_id} />
-                    : <span key={player.player_slot}>{t('team.heroUnknown', { id: '—' })}</span>)}
-                </div>
-              ))}
-            </div>
-          </li>
-        ))}
-      </ul>
-    </section>
-  )
-}
-
-export default function MatchOverview({ match, requestedId, player, onSelect, children }: {
+export default function MatchOverview({ match, requestedId, player, onSelect, laneOutcomes, children }: {
   match: NormalizedMatch
   requestedId: string
   player: NormalizedPlayer | null
   onSelect: (slot: number) => void
+  laneOutcomes: LaneOutcomesState
   children?: ReactNode
 }) {
   const { t, locale } = useI18n()
@@ -128,6 +91,7 @@ export default function MatchOverview({ match, requestedId, player, onSelect, ch
                 {grouped[team].length > 0
                   ? <ul>{grouped[team].map(participant => (
                     <PlayerCard key={participant.player_slot} player={participant} numbers={numbers}
+                      lane={resolvePlayerLane(match, requestedId, participant, laneOutcomes)}
                       selected={participant.player_slot === player?.player_slot} onSelect={onSelect} />
                   ))}</ul>
                   : <p className="stub__hint">{t('team.noPlayers')}</p>}
@@ -138,7 +102,7 @@ export default function MatchOverview({ match, requestedId, player, onSelect, ch
       <div className="match-overview__signals">
         {hasMap && <BuildingsMap match={match} compact />}
         <MatchOverviewChart match={match} />
-        <LaneGroups radiant={grouped.radiant} dire={grouped.dire} />
+        <LaneOutcomesPanel match={match} matchId={requestedId} state={laneOutcomes} />
       </div>
       <PlayerStats player={player} />
     </div>

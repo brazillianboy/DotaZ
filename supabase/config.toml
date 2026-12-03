@@ -32,3 +32,7 @@ verify_jwt = false
 [functions.stratz-health]
 # JWT на шлюзе, действующая сессия и UUID владельца проверяются в обработчике.
 verify_jwt = true
+
+[functions.stratz-lane-outcomes]
+# JWT на шлюзе и действующая пользовательская сессия в обработчике.
+verify_jwt = true

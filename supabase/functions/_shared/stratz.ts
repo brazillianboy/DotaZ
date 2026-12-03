@@ -1,15 +1,32 @@
+import {
+  isLaneHeroId, isProviderOutcome, isStratzMatchId, laneAccountId, matchSlotTeam,
+  providerOutcomes, stratzAssessment, stratzLanes,
+  type LaneTeam, type OutcomeDetail, type StratzLane, type StratzLaneOutcome, type StratzLaneResult, type StratzPlayerLane,
+} from './stratzLaneContract.ts'
+
 const STRATZ_URL = 'https://api.stratz.com/graphql'
 const TIMEOUT_MS = 5_000
 const MAX_RESPONSE_BYTES = 16_384
 
-const LANE_OUTCOMES_QUERY = `query LaneOutcomes($matchId: Long!) {
+const laneOutcomesQuery = (includePlayers: boolean) => `query LaneOutcomes($matchId: Long!) {
   match(id: $matchId) {
     id
     gameMode
+    durationSeconds
+    didRadiantWin
     parsedDateTime
     topLaneOutcome
     midLaneOutcome
-    bottomLaneOutcome
+    bottomLaneOutcome${includePlayers ? `
+    players {
+      matchId
+      playerSlot
+      isRadiant
+      heroId
+      steamAccountId
+      steamAccount { isAnonymous isStratzPublic }
+      lane
+    }` : ''}
   }
 }`
 
@@ -19,24 +36,9 @@ const laneFields = {
   bottom: 'bottomLaneOutcome',
 } as const
 
-const providerOutcomes = {
-  TIE: { state: 'draw', winner: null },
-  RADIANT_VICTORY: { state: 'win', winner: 'radiant' },
-  RADIANT_STOMP: { state: 'stomp', winner: 'radiant' },
-  DIRE_VICTORY: { state: 'win', winner: 'dire' },
-  DIRE_STOMP: { state: 'stomp', winner: 'dire' },
-} as const
-
-type ProviderOutcome = keyof typeof providerOutcomes
-type OutcomeDetail =
-  | ((typeof providerOutcomes)[ProviderOutcome] & { providerOutcome: ProviderOutcome })
-  | { state: 'unavailable'; winner: null; providerOutcome: null; reason: 'unparsed' | 'missing' | 'unexpected_enum' }
-
-export type StratzLaneOutcome = OutcomeDetail & {
-  source: 'stratz'
-  matchId: string
-  lane: keyof typeof laneFields
-  assessedAtSeconds: 420 | 600 | null
+const playerLanes: Record<LaneTeam, Record<string, StratzLane>> = {
+  radiant: { SAFE_LANE: 'bottom', MID_LANE: 'middle', OFF_LANE: 'top' },
+  dire: { SAFE_LANE: 'top', MID_LANE: 'middle', OFF_LANE: 'bottom' },
 }
 
 type FailureCode =
@@ -54,23 +56,11 @@ interface ResponseMetadata {
 
 export type StratzResult = ResponseMetadata & (
   | { ok: false; code: FailureCode; retryAfterSeconds?: number; cloudflareRayId?: string }
-  | {
-    ok: true
-    matchId: string
-    source: 'stratz'
-    status: 'parsed' | 'unparsed'
-    gameMode: string | null
-    timing: 'standard' | 'turbo' | 'unsupported_mode'
-    lanes: StratzLaneOutcome[]
-  }
+  | ({ ok: true } & StratzLaneResult)
 )
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function isMatchId(value: unknown): value is string {
-  return typeof value === 'string' && /^[1-9][0-9]{0,15}$/.test(value) && Number.isSafeInteger(Number(value))
 }
 
 function statusCode(status: number): FailureCode {
@@ -123,9 +113,8 @@ async function readJson(response: Response, controller: AbortController): Promis
 }
 
 function normalizeOutcome(raw: unknown, parsed: boolean): OutcomeDetail {
-  if (parsed && typeof raw === 'string' && Object.hasOwn(providerOutcomes, raw)) {
-    const providerOutcome = raw as ProviderOutcome
-    return { ...providerOutcomes[providerOutcome], providerOutcome }
+  if (parsed && isProviderOutcome(raw)) {
+    return { ...providerOutcomes[raw], providerOutcome: raw } as OutcomeDetail
   }
   return {
     state: 'unavailable',
@@ -135,12 +124,34 @@ function normalizeOutcome(raw: unknown, parsed: boolean): OutcomeDetail {
   }
 }
 
+function normalizePlayerLanes(raw: unknown, matchId: string): StratzPlayerLane[] {
+  if (!Array.isArray(raw) || raw.length > 10) return []
+  const rows = raw.filter(isRecord)
+  return rows.flatMap(row => {
+    const { matchId: playerMatchId, playerSlot, isRadiant, heroId, lane, steamAccountId, steamAccount } = row
+    // Both APIs use Valve's byte slot. Do not map the array index or accept compact Dire slots.
+    const team = matchSlotTeam(playerSlot)
+    if (
+      typeof playerSlot !== 'number' || team === null || isRadiant !== (team === 'radiant') ||
+      (playerMatchId !== matchId && playerMatchId !== Number(matchId)) || !isLaneHeroId(heroId) ||
+      typeof lane !== 'string' || !Object.prototype.hasOwnProperty.call(playerLanes[team], lane) ||
+      rows.filter(other => other.playerSlot === playerSlot).length !== 1
+    ) return []
+    const accountId = laneAccountId(steamAccountId)
+    if (accountId === null && steamAccountId != null && steamAccountId !== 0 && steamAccountId !== 0xffffffff) return []
+    const publicAccount = isRecord(steamAccount) && steamAccount.isAnonymous === false && steamAccount.isStratzPublic === true
+    return [{ slot: playerSlot, team, heroId, lane: playerLanes[team][lane], accountId: publicAccount ? accountId : null }]
+  })
+}
+
 export async function fetchStratzMatchLaneOutcomes(
   matchId: string,
-  { token, fetchImpl = fetch }: { token: string | undefined; fetchImpl?: typeof fetch },
+  { token, fetchImpl = fetch, includePlayers = false }: {
+    token: string | undefined; fetchImpl?: typeof fetch; includePlayers?: boolean
+  },
 ): Promise<StratzResult> {
   const local = { upstreamStatus: null, latencyMs: 0, upstreamRequests: 0 } as const
-  if (!isMatchId(matchId)) return { ...local, ok: false, code: 'invalid_match_id' }
+  if (!isStratzMatchId(matchId)) return { ...local, ok: false, code: 'invalid_match_id' }
   const credential = token?.trim()
   if (!credential) return { ...local, ok: false, code: 'missing_token' }
 
@@ -164,7 +175,7 @@ export async function fetchStratzMatchLaneOutcomes(
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify({ query: LANE_OUTCOMES_QUERY, variables: { matchId: Number(matchId) } }),
+      body: JSON.stringify({ query: laneOutcomesQuery(includePlayers), variables: { matchId: Number(matchId) } }),
       signal: controller.signal,
     })
     upstreamStatus = response.status
@@ -210,21 +221,28 @@ export async function fetchStratzMatchLaneOutcomes(
     const gameMode = typeof match.gameMode === 'string' && /^[A-Z][A-Z0-9_]{0,59}$/.test(match.gameMode)
       ? match.gameMode
       : null
-    const timing = gameMode === 'TURBO'
-      ? 'turbo'
-      : gameMode === 'ALL_PICK_RANKED' ? 'standard' : 'unsupported_mode'
-    const assessment = timing === 'turbo' ? 420 : timing === 'standard' ? 600 : null
-    const lanes = (Object.keys(laneFields) as (keyof typeof laneFields)[]).map((lane): StratzLaneOutcome => {
+    const duration = match.durationSeconds
+    const radiantWin = match.didRadiantWin
+    if (
+      (duration != null && (typeof duration !== 'number' || !Number.isSafeInteger(duration) || duration < 0)) ||
+      (radiantWin != null && typeof radiantWin !== 'boolean')
+    ) return { ...metadata(), ok: false, code: 'invalid_response' }
+    const { timing, seconds } = stratzAssessment(gameMode)
+    const lanes = stratzLanes.map((lane): StratzLaneOutcome => {
       const outcome = normalizeOutcome(match[laneFields[lane]], parsed)
       return {
         ...outcome,
         source: 'stratz',
         matchId,
         lane,
-        assessedAtSeconds: outcome.state === 'unavailable' ? null : assessment,
+        assessedAtSeconds: outcome.state === 'unavailable' ? null : seconds,
       }
     })
-    return { ...metadata(), ok: true, matchId, source: 'stratz', status: parsed ? 'parsed' : 'unparsed', gameMode, timing, lanes }
+    return {
+      ...metadata(), ok: true, matchId, source: 'stratz', status: parsed ? 'parsed' : 'unparsed',
+      gameMode, durationSeconds: duration ?? null, didRadiantWin: radiantWin ?? null, timing, lanes,
+      ...(includePlayers && { playerLanes: parsed ? normalizePlayerLanes(match.players, matchId) : [] }),
+    }
   } catch {
     return { ...metadata(), ok: false, code: controller.signal.aborted ? 'timeout' : 'network_error' }
   } finally {

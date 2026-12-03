@@ -410,10 +410,21 @@ export const ru = {
   'match.overview.victory': 'Победа',
   'match.overview.defeat': 'Поражение',
   'match.overview.matchup': 'Противостояние',
-  'match.overview.lanes': 'Составы на линиях',
+  'match.overview.lanes': 'Результаты линий',
+  'match.overview.lanesLoading': 'Загрузка результатов линий…',
+  'match.overview.lanesGuest': 'Войдите, чтобы увидеть результаты линий.',
+  'match.overview.lanesError': 'Не удалось загрузить результаты линий.',
+  'match.overview.lanesSource': 'Источник: STRATZ',
+  'match.overview.lanesTiming': 'Оценка на {minute}-й минуте',
+  'match.overview.outcome.radiant': 'Победа Света',
+  'match.overview.outcome.dire': 'Победа Тьмы',
+  'match.overview.outcome.draw': 'Ничья',
+  'match.overview.outcome.unavailable': 'Недостаточно данных',
   'match.overview.lane.top': 'Верхняя линия',
   'match.overview.lane.mid': 'Центральная линия',
   'match.overview.lane.bottom': 'Нижняя линия',
+  'match.overview.lane.unknown': 'Неопределённая',
+  'match.overview.lane.loading': 'Уточняем линию…',
   'match.overview.events': 'Последние события',
   'match.overview.focus': 'Выделить на графике',
   'match.overview.lobby.normal': 'Обычный',
@@ -665,6 +676,8 @@ export const ru = {
   'bench.role.unknown': 'линия не определена',
   'bench.status.missingRole':
     'Линия игрока не определена — сравнение с нормативами не выполняется.',
+  'bench.status.missingOpenDotaRole':
+    'Для сравнения с нормативами нужен класс линии по OpenDota.',
   'bench.status.missingPatch':
     'Патч матча не подтверждён — сравнение с нормативами недоступно.',
   'bench.status.patchMismatch':
