@@ -20,7 +20,7 @@ type HistoryState =
   | { status: 'signed-out' }
   | { status: 'no-database'; message: string }
   | { status: 'empty' }
-  | { status: 'list'; items: HistoryReportItem[]; hasMore: boolean; skippedCount: number }
+  | { status: 'list'; items: HistoryReportItem[]; hasMore: boolean; skippedCount: number; offset: number }
   | { status: 'error'; error: ReportDbError }
 
 /**
@@ -39,6 +39,7 @@ export default function HistoryPage() {
   const { t } = useI18n()
   const [state, setState] = useState<HistoryState>({ status: 'loading' })
   const [loadingMore, setLoadingMore] = useState(false)
+  const [loadMoreFailed, setLoadMoreFailed] = useState(false)
   const guardRef = useRef(createRequestGuard())
 
   const authStatus = loading ? 'loading' : user !== null ? 'authenticated' : 'anonymous'
@@ -59,6 +60,7 @@ export default function HistoryPage() {
   const load = useCallback(
     async (offset: number, mode: 'replace' | 'append') => {
       const token = guardRef.current.begin()
+      setLoadMoreFailed(false)
       if (mode === 'replace') {
         setState({ status: 'loading' })
       } else {
@@ -88,39 +90,35 @@ export default function HistoryPage() {
         return
       }
       if (result.status === 'error') {
-        setState({ status: 'error', error: result.error })
+        if (mode === 'append') setLoadMoreFailed(true)
+        else setState({ status: 'error', error: result.error })
         return
       }
 
       if (mode === 'append') {
-        setState((previous) =>
-          previous.status === 'list'
-            ? {
-                status: 'list',
-                items: [...previous.items, ...result.items],
-                hasMore: result.hasMore,
-                skippedCount: previous.skippedCount + result.skippedCount,
-              }
-            : result.items.length === 0
-              ? { status: 'empty' }
-              : {
-                  status: 'list',
-                  items: result.items,
-                  hasMore: result.hasMore,
-                  skippedCount: result.skippedCount,
-                },
-        )
+        setState(previous => {
+          if (previous.status !== 'list') return previous
+          const known = new Set(previous.items.map(item => item.id))
+          return {
+            status: 'list',
+            items: [...previous.items, ...result.items.filter(item => !known.has(item.id))],
+            hasMore: result.hasMore,
+            skippedCount: previous.skippedCount + result.skippedCount,
+            offset: result.offset + result.items.length + result.skippedCount,
+          }
+        })
         return
       }
 
       setState(
-        result.items.length === 0
+        result.items.length === 0 && result.skippedCount === 0 && !result.hasMore
           ? { status: 'empty' }
           : {
               status: 'list',
               items: result.items,
               hasMore: result.hasMore,
               skippedCount: result.skippedCount,
+              offset: result.offset + result.items.length + result.skippedCount,
             },
       )
     },
@@ -158,20 +156,20 @@ export default function HistoryPage() {
   }, [load])
 
   const handleLoadMore = useCallback(() => {
-    if (state.status !== 'list') {
+    if (state.status !== 'list' || loadingMore || !state.hasMore) {
       return
     }
-    void load(state.items.length, 'append')
-  }, [load, state])
+    void load(state.offset, 'append')
+  }, [load, state, loadingMore])
 
   return (
-    <section className="stub history-page" aria-busy={state.status === 'loading'}>
+    <section className="history-page" aria-busy={state.status === 'loading' || state.status === 'waiting-auth'}>
       <div className="container">
-        <header className="history-page__head panel">
-          <h1 className="stub__title">{t('history.title')}</h1>
+        <header className="history-page__head">
+          <h1>{t('history.title')}</h1>
         </header>
 
-        <div className="stub__panel panel">
+        <div className={state.status === 'list' ? undefined : 'history-page__state'}>
           {state.status === 'loading' && (
             <p className="stub__text" role="status" aria-live="polite">
               {t('history.loading')}
@@ -189,7 +187,7 @@ export default function HistoryPage() {
               <p className="stub__text" role="status" aria-live="polite">
                 {t('history.signedOut')}
               </p>
-              <Link className="btn btn--primary" to="/login">
+              <Link className="saved-reports__control" to="/login">
                 {t('history.loginLink')}
               </Link>
             </>
@@ -207,7 +205,7 @@ export default function HistoryPage() {
                 {t('history.empty')}
               </p>
               <p className="stub__text">{t('history.emptyHint')}</p>
-              <Link className="btn btn--primary" to="/">
+              <Link className="saved-reports__control" to="/">
                 {t('history.emptyCta')}
               </Link>
             </>
@@ -219,7 +217,7 @@ export default function HistoryPage() {
                 {t('history.error')}
               </p>
               <div className="stub__actions">
-                <button type="button" className="btn btn--primary" onClick={handleRetry}>
+                <button type="button" className="saved-reports__control" onClick={handleRetry}>
                   {t('history.retry')}
                 </button>
                 <Link className="btn btn--ghost" to="/">
@@ -230,20 +228,14 @@ export default function HistoryPage() {
           )}
 
           {state.status === 'list' && (
-            <>
-              <HistoryList
-                items={state.items}
-                hasMore={state.hasMore}
-                loadingMore={loadingMore}
-                onLoadMore={handleLoadMore}
-                skippedCount={state.skippedCount}
-              />
-              <div className="stub__actions">
-                <Link className="btn btn--ghost" to="/">
-                  {t('common.backHome')}
-                </Link>
-              </div>
-            </>
+            <HistoryList
+              items={state.items}
+              hasMore={state.hasMore}
+              loadingMore={loadingMore}
+              onLoadMore={handleLoadMore}
+              skippedCount={state.skippedCount}
+              loadMoreFailed={loadMoreFailed}
+            />
           )}
         </div>
       </div>

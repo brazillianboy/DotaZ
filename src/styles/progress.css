@@ -6,9 +6,7 @@
 .page--progress {
   padding: 40px 0 96px;
   min-height: 62vh;
-  background:
-    radial-gradient(90% 70% at 85% 0%, rgba(239, 48, 56, 0.1), transparent 60%),
-    var(--bg-primary);
+  background: var(--bg-primary);
 }
 
 .progress-page__head {
@@ -18,7 +16,7 @@
   gap: 12px;
   margin-bottom: 24px;
   padding: clamp(18px, 3vw, 32px);
-  background: radial-gradient(ellipse at 100% 0, #68253a66, transparent 65%), var(--surface-gradient);
+  background: var(--bg-panel);
 }
 
 .progress-notice {

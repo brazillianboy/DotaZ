@@ -5,9 +5,7 @@
 
 .page--profile {
   padding: 40px 0 96px;
-  background:
-    radial-gradient(90% 60% at 85% 0%, rgba(239, 48, 56, 0.08), transparent 60%),
-    var(--bg-primary);
+  background: var(--bg-primary);
 }
 
 .page--profile .container {
@@ -465,6 +463,7 @@
   flex-direction: column;
   gap: 14px;
   padding: 20px 22px;
+  container: profile-lanes / inline-size;
 }
 
 .profile-lanes__list {
@@ -508,70 +507,6 @@
   color: var(--text-secondary);
   font-size: 12.5px;
   margin-top: 4px;
-}
-
-/* ---------- Сохранённые анализы ---------- */
-
-.profile-saved {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 22px;
-}
-
-.profile-saved__list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.profile-saved__item {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
-}
-
-.profile-saved__identity {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.profile-saved__match {
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.profile-saved__meta {
-  color: var(--text-secondary);
-  font-size: 12.5px;
-}
-
-.profile-saved__open {
-  color: var(--accent-hover);
-  font-size: 13.5px;
-  font-weight: 600;
-}
-
-.profile-saved__open:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.profile-saved__pending {
-  color: #ffc069;
-  font-size: 12.5px;
-}
-
-.profile-saved__history {
-  align-self: flex-start;
 }
 
 /* ---------- Прогресс (заглушка Task 20) ---------- */
@@ -618,23 +553,23 @@
 
 .profile-lanes__summary {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
   margin: 0 0 14px;
 }
 
 .profile-lanes__summary div {
-  padding: 12px 14px;
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.025);
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: var(--surface-raised);
+  overflow-wrap: anywhere;
 }
 
 .profile-lanes__summary dt {
   color: var(--text-secondary);
   font-size: 11.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  line-height: 1.3;
 }
 
 .profile-lanes__summary dd {
@@ -642,6 +577,12 @@
   font-size: 20px;
   font-weight: 800;
   font-variant-numeric: tabular-nums;
+}
+
+@container profile-lanes (max-width: 470px) {
+  .profile-lanes__summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .profile-lane--undetermined .profile-lane__bar {
@@ -845,8 +786,6 @@
 
 .profile-heat__month {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: clip;
   white-space: nowrap;
 }
 
@@ -1010,9 +949,6 @@
     min-width: 0;
   }
 
-  .profile-lanes__summary {
-    grid-template-columns: repeat(2, 1fr);
-  }
 }
 
 @media (max-width: 560px) {

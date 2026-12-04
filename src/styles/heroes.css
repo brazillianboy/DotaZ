@@ -8,10 +8,7 @@
 .page--heroes .catalog-heading {
   margin-bottom: 16px;
   padding: clamp(22px, 4vw, 44px);
-  background:
-    radial-gradient(ellipse at 92% 160%, #6e213f80, transparent 76%),
-    repeating-linear-gradient(135deg, transparent 0 36px, #ed52760a 37px 38px),
-    var(--surface-gradient);
+  background: var(--bg-panel);
 }
 
 .page--heroes .page__title {

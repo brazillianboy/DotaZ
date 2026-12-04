@@ -57,7 +57,7 @@ describe('HistoryPage — начальное состояние', () => {
 
   it('не показывает приватные данные и чужие отчёты до загрузки', () => {
     const html = renderPage({ loading: true })
-    expect(html).not.toContain('history-card')
+    expect(html).not.toContain('saved-report-row')
     expect(html).not.toContain('9007760151')
   })
 

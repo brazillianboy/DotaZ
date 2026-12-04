@@ -6,7 +6,10 @@
   position: sticky;
   top: 0;
   z-index: 50;
-  background: #0c0c13f5;
+  background:
+    linear-gradient(#000a, #000c),
+    url('/assets/dotaz-catalog-backdrop.jpg') center / cover no-repeat,
+    var(--bg-primary);
   border-bottom: 1px solid #ffffff14;
 }
 
@@ -39,7 +42,12 @@
 }
 
 .main-nav { flex: none; }
-.main-nav__list { align-items: stretch; }
+.main-nav__list.header-glass {
+  align-items: stretch;
+  background: #0002;
+  backdrop-filter: none;
+  box-shadow: none;
+}
 .main-nav__link {
   display: flex;
   align-items: center;
@@ -49,7 +57,7 @@
   white-space: nowrap;
   font-size: 13px;
   font-weight: 650;
-  color: #dad7df;
+  color: #e4e6eb;
 }
 
 a.main-nav__link:hover,
@@ -58,7 +66,7 @@ a.main-nav__link:hover,
 .main-nav__link[aria-current='page'],
 .main-nav__link[aria-current='location'] { color: #fff; }
 
-.main-nav__link--disabled { color: #a39ba8; }
+.main-nav__link--disabled { color: #b6b9c3; }
 
 .header-actions {
   position: relative;
@@ -78,19 +86,13 @@ a.main-nav__link:hover,
   padding: 8px 11px;
   border: 1px solid #ffffff27;
   border-radius: 9px;
-  background: linear-gradient(#28242f, #191720);
+  background: var(--bg-panel);
   color: #f8f4f8;
   font: inherit;
   font-size: 13px;
   font-weight: 700;
   line-height: 1.2;
   white-space: nowrap;
-}
-
-.site-header .header-account--accent {
-  border-color: #d65567;
-  background: linear-gradient(#922941, #611b2c);
-  --sb-text-color: #fff;
 }
 
 .site-header .header-account:not(:disabled):hover { border-color: #ff899a; }
@@ -209,13 +211,6 @@ a.main-nav__link:hover,
   width: 100%;
 }
 
-.auth-divider {
-  margin: 18px 0 6px;
-  text-align: center;
-  font-size: 13px;
-  color: var(--text-secondary, rgba(255, 255, 255, 0.7));
-}
-
 /* Кнопка Steam: узнаваемый тёмно-синий акцент, контрастный текст. */
 .btn--steam {
   display: inline-flex;
@@ -270,7 +265,7 @@ a.main-nav__link:hover,
 
 .site-footer {
   border-top: 1px solid var(--border-subtle);
-  background: var(--bg-secondary);
+  background: var(--bg-primary);
 }
 
 .site-footer__inner {
@@ -295,13 +290,13 @@ a.main-nav__link:hover,
 
 /* ---------- Адаптивность шапки ---------- */
 
-@media (940px < width <= 1050px) {
+@media (1050px < width <= 1160px) {
   .site-header__inner { gap: 8px; }
   .site-header__panel { gap: 8px; }
   .site-header .account-chip { max-width: 135px; }
 }
 
-@media (max-width: 940px) {
+@media (max-width: 1050px) {
   .nav-toggle { display: inline-flex; }
 
   .site-header__panel {
@@ -316,7 +311,10 @@ a.main-nav__link:hover,
     align-items: stretch;
     gap: 14px;
     padding: 14px 24px 22px;
-    background: #111019;
+    background:
+      linear-gradient(#000a, #000e),
+      url('/assets/dotaz-catalog-backdrop.jpg') top center / 100% auto no-repeat,
+      var(--bg-secondary);
     border-bottom: 1px solid #ffffff1c;
   }
 

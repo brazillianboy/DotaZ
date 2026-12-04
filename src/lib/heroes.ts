@@ -164,6 +164,11 @@ export function heroImageUrl(heroId: number | null): string | null {
 }
 
 /** Известен ли герой в проверенном справочнике. */
+export function heroIconUrl(heroId: number | null): string | null {
+  const hero = heroInfo(heroId)
+  return hero ? `${HERO_IMAGE_BASE}/icons/${hero.slug}` : null
+}
+
 export function isKnownHero(heroId: number | null): boolean {
   return heroInfo(heroId) !== null
 }

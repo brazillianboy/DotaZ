@@ -23,7 +23,7 @@ export const MIN_LANE_SAMPLE = 20
 /** Максимум записей OpenDota в выборке для календаря. */
 export const MATCHES_MAX_RECORDS = 3000
 
-const SECONDS_IN_DAY = 86_400
+export const SECONDS_IN_DAY = 86_400
 
 /** Итог по всему аккаунту из `GET /players/{id}/wl`. */
 export interface PlayerRecord {
@@ -53,6 +53,10 @@ export interface RecentMatch {
   startTime: string | null
   /** Класс линии из того же ответа OpenDota; `null`, если не определён. */
   laneRole: LaneRole | null
+  /** Средний ранг участников с публичными данными из OpenDota. */
+  lobbyRank?: number | null
+  /** Размер пати из OpenDota, включая игрока профиля. */
+  partySize?: number | null
 }
 
 /** Статистика героя за всё время из `GET /players/{id}/heroes`. */
@@ -314,12 +318,15 @@ export function buildActivityHeatmap(
     truncated: boolean
     /** Начало покрытия выборки в unix-секундах (0 — покрытие полное). */
     coverageStartSeconds: number
+    /** Начало недавнего окна (UTC, включительно), если календарь укорочен. */
+    fromSeconds?: number
   },
 ): ActivityHeatmap {
   const year = options.year
   const nowSeconds = Math.floor(options.now.getTime() / 1000)
-  const yearStart = Math.floor(Date.UTC(year, 0, 1) / 1000)
-  const yearEnd = Math.min(Math.floor(Date.UTC(year + 1, 0, 1) / 1000), nowSeconds)
+  const yearStart = options.fromSeconds ?? Math.floor(Date.UTC(year, 0, 1) / 1000)
+  const endOfYear = Math.floor(Date.UTC(year + 1, 0, 1) / 1000)
+  const lastMatchSecond = Math.min(endOfYear - 1, nowSeconds)
 
   // Подсчёт матчей по дням с дедупликацией matchId.
   const counts = new Map<string, number>()
@@ -329,7 +336,7 @@ export function buildActivityHeatmap(
       continue
     }
     const seconds = Math.floor(new Date(match.startTime).getTime() / 1000)
-    if (!Number.isFinite(seconds) || seconds < yearStart || seconds > yearEnd) {
+    if (!Number.isFinite(seconds) || seconds < yearStart || seconds > lastMatchSecond) {
       continue
     }
     const dedupKey = match.matchId === null ? `t:${seconds}` : `m:${match.matchId}`
@@ -350,7 +357,7 @@ export function buildActivityHeatmap(
   let weekIndex = 0
   let lastMonth = ''
 
-  for (let seconds = yearStart; seconds < yearEnd; seconds += SECONDS_IN_DAY) {
+  for (let seconds = yearStart; seconds <= lastMatchSecond; seconds += SECONDS_IN_DAY) {
     const dateKey = utcDateKey(seconds)
     const cell: ActivityHeatCell = {
       dateKey,

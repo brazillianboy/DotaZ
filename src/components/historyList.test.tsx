@@ -2,7 +2,8 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { StaticRouter } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
 
-import HistoryList, { historyResultText } from './HistoryList'
+import HistoryList from './HistoryList'
+import { historyResultText } from './SavedReportRows'
 import { parseHistoryRow, type HistoryReportItem } from '../lib/historyReports'
 import { interpolate, translations, type TranslationKey } from '../i18n/translations'
 
@@ -43,12 +44,13 @@ function renderList(props: Partial<Parameters<typeof HistoryList>[0]> = {}) {
         loadingMore={props.loadingMore ?? false}
         onLoadMore={props.onLoadMore ?? (() => {})}
         skippedCount={props.skippedCount ?? 0}
+        loadMoreFailed={props.loadMoreFailed}
       />
     </StaticRouter>,
   )
 }
 
-describe('HistoryList — карточки сохранённых отчётов', () => {
+describe('HistoryList — журнал сохранённых отчётов', () => {
   it('показывает ID матча, дату, результат и статус готового отчёта', () => {
     const html = renderList()
     expect(html).toContain('Матч 9007760151')
@@ -74,12 +76,10 @@ describe('HistoryList — карточки сохранённых отчётов
   it('для незавершённого отчёта не предлагает открытие', () => {
     const pending = renderList({ items: [makeItem({ status: 'pending' })] })
     expect(pending).toContain('Ожидает расчёта')
-    expect(pending).toContain('Открытие недоступно')
     expect(pending).not.toContain('href="/matches/9007760151"')
 
     const failed = renderList({ items: [makeItem({ status: 'error' })] })
     expect(failed).toContain('Ошибка расчёта')
-    expect(failed).toContain('Открытие недоступно')
     expect(failed).not.toContain('href="/matches/9007760151"')
   })
 
@@ -100,13 +100,11 @@ describe('HistoryList — карточки сохранённых отчётов
   it('для пустой истории показывает сообщение без карточек', () => {
     const html = renderList({ items: [] })
     expect(html).toContain('У вас пока нет сохранённых анализов.')
-    expect(html).not.toContain('history-card')
+    expect(html).not.toContain('saved-report-row')
   })
 
   it('сообщает о неполном списке и предлагает догрузку', () => {
     const html = renderList({ items: [makeItem()], hasMore: true })
-    expect(html).toContain('Показаны последние 1 отчётов')
-    expect(html).toContain('не является полным')
     expect(html).toContain('Показать ещё')
   })
 
@@ -118,18 +116,23 @@ describe('HistoryList — карточки сохранённых отчётов
 
   it('сообщает о пропущенных записях, не удаляя и не изменяя данные', () => {
     const html = renderList({ items: [makeItem()], skippedCount: 2 })
-    expect(html).toContain('Часть записей не показана')
-    expect(html).toContain('(2)')
-    expect(html).toContain('не изменялись и не удалялись')
+    expect(html).toContain('Пропущено записей: 2')
+  })
+
+  it('оставляет загруженный отчёт доступным при ошибке следующей страницы', () => {
+    const html = renderList({ hasMore: true, loadMoreFailed: true })
+    expect(html).toContain('Не удалось загрузить остальные отчёты')
+    expect(html).toContain('Повторить загрузку')
+    expect(html).toContain('href="/matches/9007760151"')
   })
 
   it('использует семантические ссылки без вложенных интерактивных элементов', () => {
     const html = renderList()
-    expect(html).toContain('<ul class="history-list">')
-    expect(html).toContain('<li class="history-card panel">')
-    expect(html).toContain('<a class="btn btn--primary history-card__action"')
+    expect(html).toContain('<ul class="saved-reports__list"')
+    expect(html).toContain('<li class="saved-report-row">')
+    expect(html).toContain('aria-label="Открыть отчёт · Матч 9007760151"')
     // Внутри ссылки нет кнопок (нет вложенных интерактивных элементов).
-    const linkContent = html.slice(html.indexOf('<a class="btn btn--primary'))
+    const linkContent = html.slice(html.indexOf('<a '))
     expect(linkContent.slice(0, linkContent.indexOf('</a>'))).not.toContain('<button')
   })
 })

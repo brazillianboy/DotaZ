@@ -1186,9 +1186,7 @@
 .stub {
   padding: clamp(28px, 5vw, 70px) 0 clamp(40px, 7vw, 90px);
   min-height: 62vh;
-  background:
-    radial-gradient(90% 70% at 85% 0%, rgba(239, 48, 56, 0.1), transparent 60%),
-    var(--bg-primary);
+  background: var(--bg-primary);
 }
 
 .stub__panel {
@@ -1432,120 +1430,6 @@
 .report-notice__limitations {
   border-top: 1px solid var(--border-subtle);
   padding-top: 12px;
-}
-
-/* История анализов (Task 12) */
-.history-page__head {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  margin-bottom: 20px;
-  align-items: flex-start;
-  padding: clamp(18px, 3vw, 32px);
-  background: radial-gradient(ellipse at 100% 0, #68253a55, transparent 65%), var(--surface-gradient);
-}
-
-.history-page .stub__panel { max-width: none; }
-
-.history-list {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 10px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.history-card {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 18px 20px;
-  /* Защита от горизонтального переполнения на узких экранах. */
-  min-width: 0;
-}
-
-.history-card__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-@media (min-width: 850px) {
-  .history-card {
-    display: grid;
-    grid-template-columns: minmax(150px, .85fr) minmax(0, 2fr) minmax(120px, .75fr);
-    align-items: center;
-  }
-
-  .history-card .history-card__head { flex-direction: column; align-items: flex-start; gap: 5px; }
-  .history-card .history-card__meta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .history-card .history-card__row { display: grid; align-content: start; gap: 0; }
-  .history-card__action { justify-self: end; }
-}
-
-.history-card__title {
-  font-size: 17px;
-  font-weight: 700;
-  overflow-wrap: anywhere;
-}
-
-.history-card__meta {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin: 0;
-  font-size: 13.5px;
-}
-
-.history-card__row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  justify-content: space-between;
-}
-
-.history-card__row dt {
-  color: var(--text-secondary);
-}
-
-.history-card__row dd {
-  margin: 0;
-  font-weight: 600;
-  overflow-wrap: anywhere;
-}
-
-.history-card__action {
-  align-self: flex-start;
-}
-
-.history-card__state {
-  font-size: 13px;
-  line-height: 1.5;
-  color: #ffc069;
-}
-
-.history__note {
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--text-secondary);
-}
-
-.history__more {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-@media (max-width: 480px) {
-  .history-list {
-    grid-template-columns: 1fr;
-  }
 }
 
 .observations {
@@ -2769,6 +2653,33 @@
   margin-inline: auto;
   padding: clamp(18px, 5vw, 40px);
   background: radial-gradient(ellipse at 100% 0, #68253a40, transparent 65%), var(--surface-gradient);
+}
+
+.stub.login-page {
+  display: grid;
+  align-items: center;
+  min-height: max(540px, calc(80svh - var(--header-h)));
+  background:
+    linear-gradient(0deg, #000, #0000 30%),
+    url('/assets/steam-login-background.jpg') center 24% / max(100%, 760px) auto no-repeat,
+    #000;
+}
+.login-page .auth-panel {
+  width: min(100%, 410px);
+  margin-inline: auto;
+  padding: clamp(20px, 4vw, 36px);
+  background: #101113f5;
+}
+.login-page .auth-steam { width: 100%; }
+
+@media (max-width: 600px) {
+  .stub.login-page {
+    align-items: end;
+    background-size: auto, 100% auto, auto;
+    background-position: center, center top, center;
+    padding-block: clamp(200px, 62vw, 310px) 48px;
+    min-height: 0;
+  }
 }
 .auth-panel .auth-input { background: var(--bg-secondary); color-scheme: dark; }
 .auth-panel .auth-submit { min-height: 44px; }

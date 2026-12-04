@@ -2,8 +2,9 @@ import { useState } from 'react'
 
 import type { SteamPublicProfile } from '../lib/steam/profile'
 import { steamProfileUrl } from '../lib/steam/steamId'
-import SpecularButton from './home/react-bits/SpecularButton'
 import { useI18n } from '../i18n/I18nContext'
+import ProfileRank from './ProfileRank'
+import type { StratzRankState } from '../hooks/useTrendPositions'
 
 interface ProfileHeaderProps {
   /** Проверенная Steam-личность текущего пользователя (из Supabase под RLS). */
@@ -11,6 +12,8 @@ interface ProfileHeaderProps {
   mode?: 'personal' | 'public'
   /** Dota 2 account ID, вычисленный из SteamID64; `null`, если преобразование невозможно. */
   accountId: number | null
+  rankTier?: number | null
+  rankState?: StratzRankState
 }
 
 /**
@@ -24,7 +27,9 @@ interface ProfileHeaderProps {
  * Никаких полей ввода идентификаторов здесь нет: SteamID64 нельзя подменить из
  * интерфейса, он приходит из привязки, созданной серверной проверкой OpenID.
  */
-export default function ProfileHeader({ steamIdentity, accountId, mode = 'personal' }: ProfileHeaderProps) {
+export default function ProfileHeader({
+  steamIdentity, accountId, mode = 'personal', rankTier = null, rankState = 'ready',
+}: ProfileHeaderProps) {
   const { t } = useI18n()
   const [failedAvatar, setFailedAvatar] = useState<string | null>(null)
   const avatarUrl = steamIdentity.avatarUrl
@@ -39,8 +44,8 @@ export default function ProfileHeader({ steamIdentity, accountId, mode = 'person
             className="profile-header__avatar"
             src={avatarUrl}
             alt={t('auth.steam.avatarAlt')}
-            width={112}
-            height={112}
+            width={56}
+            height={56}
             referrerPolicy="no-referrer"
             loading="lazy"
             onError={() => setFailedAvatar(avatarUrl)}
@@ -53,7 +58,7 @@ export default function ProfileHeader({ steamIdentity, accountId, mode = 'person
       </div>
 
       <div className="profile-header__body">
-        <span className="badge badge--ok profile-header__badge">{t(mode === 'personal' ? 'profile.verified' : 'profile.public.badge')}</span>
+        <span className="profile-visually-hidden">{t(mode === 'personal' ? 'profile.verified' : 'profile.public.badge')}</span>
         <h1 className="profile-header__name">
           {steamIdentity.personaName ?? t('auth.steam.unknownName')}
         </h1>
@@ -76,19 +81,16 @@ export default function ProfileHeader({ steamIdentity, accountId, mode = 'person
             </dd>
           </div>
         </dl>
-
-        {profileUrl !== null && (
-          <SpecularButton
-            size="sm"
-            radius={10}
-            to={profileUrl}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            {t('profile.openSteam')}
-          </SpecularButton>
+      </div>
+      <div className="profile-header__rank">
+        <span>{t('profile.rank.current')}</span>
+        {rankTier !== null ? <ProfileRank tier={rankTier} /> : (
+          <span role="status">{t(rankState === 'loading' ? 'common.loading' :
+            rankState === 'ready' ? 'profile.rank.noData' : 'profile.unavailableShort')}</span>
         )}
       </div>
+      {profileUrl !== null && <a className="profile-header__link" href={profileUrl}
+        target="_blank" rel="noreferrer noopener">{t('profile.openSteam')}</a>}
     </header>
   )
 }

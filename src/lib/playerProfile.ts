@@ -1,5 +1,5 @@
 import type { OpenDotaError } from './opendota'
-import type { MatchFeedResult, OpenDotaPlayerService, SectionResult } from './opendotaPlayer'
+import type { MatchFeedResult, OpenDotaPlayerService, PlayerMatchCounts, SectionResult } from './opendotaPlayer'
 import {
   HEATMAP_HISTORY_WINDOW_DAYS,
   buildLaneDistribution,
@@ -41,6 +41,7 @@ export interface PlayerProfileData {
   recentSkipped: number
   heroes: PlayerHeroStat[] | null
   lanes: LaneDistribution | null
+  modes: PlayerMatchCounts['modes']
   history: MatchFeedResult | null
   errors: PlayerSectionErrors
   /** Момент получения данных, ISO-8601 (UTC). */
@@ -76,7 +77,7 @@ interface SectionResults {
   record: SectionResult<PlayerRecord>
   recent: SectionResult<{ matches: RecentMatch[]; skipped: number }>
   heroes: SectionResult<PlayerHeroStat[]>
-  lanes: SectionResult<Map<number, { games: number; wins: number }>>
+  counts: SectionResult<PlayerMatchCounts>
   history: SectionResult<MatchFeedResult>
 }
 
@@ -85,7 +86,7 @@ function collectErrors(results: SectionResults): PlayerSectionErrors {
   if (!results.record.ok) errors.record = results.record.error
   if (!results.recent.ok) errors.recent = results.recent.error
   if (!results.heroes.ok) errors.heroes = results.heroes.error
-  if (!results.lanes.ok) errors.lanes = results.lanes.error
+  if (!results.counts.ok) errors.lanes = results.counts.error
   if (!results.history.ok) errors.history = results.history.error
   return errors
 }
@@ -141,11 +142,11 @@ export function createPlayerProfileLoader(
         }
         return result
       }
-      const [recordResult, recentResult, heroesResult, lanesResult, historyResult] = await Promise.all([
+      const [recordResult, recentResult, heroesResult, countsResult, historyResult] = await Promise.all([
         loadSection(partial?.results.record, () => service.fetchRecord(accountId, signal)),
         loadSection(partial?.results.recent, () => service.fetchRecentMatches(accountId, signal)),
         loadSection(partial?.results.heroes, () => service.fetchHeroStats(accountId, signal)),
-        loadSection(partial?.results.lanes, () => service.fetchLaneCounts(accountId, signal)),
+        loadSection(partial?.results.counts, () => service.fetchMatchCounts(accountId, signal)),
         loadSection(partial?.results.history, () => service.fetchMatchesWindow(accountId, { daysBack: HEATMAP_HISTORY_WINDOW_DAYS, signal })),
       ])
 
@@ -161,12 +162,12 @@ export function createPlayerProfileLoader(
         record: recordResult,
         recent: recentResult,
         heroes: heroesResult,
-        lanes: lanesResult,
+        counts: countsResult,
         history: historyResult,
       }
       const errors = collectErrors(results)
       const anyOk =
-        recordResult.ok || recentResult.ok || heroesResult.ok || lanesResult.ok || historyResult.ok
+        recordResult.ok || recentResult.ok || heroesResult.ok || countsResult.ok || historyResult.ok
 
       if (!anyOk) {
         if (cached && Object.values(errors).some(error => error?.kind === 'rate_limited')) {
@@ -180,6 +181,7 @@ export function createPlayerProfileLoader(
       const recentMatches = recentResult.ok ? recentResult.value.matches : null
       const skipped = recentResult.ok ? recentResult.value.skipped : 0
       const record = recordResult.ok ? recordResult.value : null
+      const counts = countsResult.ok ? countsResult.value : null
 
       const data: PlayerProfileData = {
         accountId,
@@ -187,7 +189,8 @@ export function createPlayerProfileLoader(
         recentMatches,
         recentSkipped: skipped,
         heroes: heroesResult.ok ? heroesResult.value : null,
-        lanes: lanesResult.ok ? buildLaneDistribution(lanesResult.value, record?.total ?? null) : null,
+        lanes: buildLaneDistribution(counts?.lanes ?? null, record?.total ?? null),
+        modes: counts?.modes ?? null,
         history: historyResult.ok ? historyResult.value : null,
         errors,
         fetchedAt: new Date(at).toISOString(),

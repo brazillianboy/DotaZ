@@ -10,6 +10,8 @@ import {
   type RecentMatch,
 } from './playerStats'
 import { DOTA_ACCOUNT_ID_MAX } from './steam/steamId'
+import type { TrendMatch } from './playerTrends'
+import { parsePartySize, parseRankTier } from '../../supabase/functions/_shared/stratzProfileContract'
 
 /**
  * Публичные данные игрока OpenDota для личного профиля (Task 20B).
@@ -23,7 +25,7 @@ import { DOTA_ACCOUNT_ID_MAX } from './steam/steamId'
  *  - `GET /players/{account_id}/wl` — итог побед/поражений;
  *  - `GET /players/{account_id}/recentMatches` — до 20 последних матчей;
  *  - `GET /players/{account_id}/heroes` — агрегат по героям;
- *  - `GET /players/{account_id}/counts` — агрегат по линиям (`lane_role`).
+ *  - `GET /players/{account_id}/counts` — агрегаты по линиям и режимам.
  *
  * Ответы проверяются защитно: неизвестные и повреждённые значения не превращаются
  * в нули, а отбрасываются. Ключи API (`win`, `lose`, `lane_role`) не переводятся.
@@ -46,6 +48,11 @@ export interface RecentMatchesSection {
 
 /** Агрегат `counts` → `lane_role` в виде карты «роль → игры/победы». */
 export type LaneCounts = Map<number, { games: number; wins: number }>
+
+export interface PlayerMatchCounts {
+  lanes: LaneCounts | null
+  modes: { mode: number; games: number }[] | null
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -105,7 +112,7 @@ export function parseRecentMatches(json: unknown): RecentMatchesSection | null {
     const matchId = positiveInteger(raw.match_id)
     const heroId = positiveInteger(raw.hero_id)
     const startTime = positiveInteger(raw.start_time)
-    if (matchId === null || heroId === null || startTime === null) {
+    if (matchId === null || heroId === null || startTime === null || startTime > 8.64e12) {
       skipped += 1
       continue
     }
@@ -120,6 +127,8 @@ export function parseRecentMatches(json: unknown): RecentMatchesSection | null {
       durationSeconds: duration,
       startTime: new Date(startTime * 1000).toISOString(),
       laneRole: laneRoleOrNull(raw.lane_role),
+      lobbyRank: parseRankTier(raw.average_rank),
+      partySize: parsePartySize(raw.party_size),
     })
   }
   matches.sort((a, b) => {
@@ -196,6 +205,21 @@ export function parseLaneCounts(json: unknown): LaneCounts | null {
     counts.set(role, { games, wins })
   }
   return counts
+}
+
+export function parseGameModeCounts(json: unknown): PlayerMatchCounts['modes'] {
+  if (!isRecord(json) || !isRecord(json.game_mode)) return null
+  const modes: NonNullable<PlayerMatchCounts['modes']> = []
+  let total = 0
+  for (const [key, value] of Object.entries(json.game_mode)) {
+    const mode = Number(key)
+    if (!/^(0|[1-9]\d*)$/.test(key) || !Number.isSafeInteger(mode) || !isRecord(value)) return null
+    const games = value.games
+    if (typeof games !== 'number' || !Number.isSafeInteger(games) || games < 0) return null
+    total += games
+    if (games > 0) modes.push({ mode, games })
+  }
+  return Number.isSafeInteger(total) ? modes.sort((a, b) => b.games - a.games || a.mode - b.mode) : null
 }
 
 /** Сообщения об ошибке для ресурсов игрока (без технических деталей и секретов). */
@@ -333,7 +357,17 @@ function requestPlayerJson(
       error: { kind: 'invalid_response', message: 'Некорректный account ID — запрос не выполняется.' },
     })
   }
-  return getOpenDotaJson(`${OPENDOTA_API_BASE}/players/${accountId}/${resource}`, signal, fetchImpl)
+  const suffix = resource ? `/${resource}` : ''
+  return getOpenDotaJson(`${OPENDOTA_API_BASE}/players/${accountId}${suffix}`, signal, fetchImpl)
+}
+
+/** Резерв для текущей медали, когда STRATZ её не предоставил. */
+export async function fetchOpenDotaRank(accountId: number, signal: AbortSignal): Promise<SectionResult<number | null>> {
+  const response = await requestPlayerJson('', accountId, signal, fetch)
+  if (!response.ok) return response
+  const player = response.value
+  if (!isRecord(player) || !isRecord(player.profile) || player.profile.account_id !== accountId) return invalid()
+  return { ok: true, value: parseRankTier(player.rank_tier) }
 }
 
 /** Формат ответа `GET /players/{account_id}/matches` для календаря. */
@@ -360,7 +394,7 @@ export function parsePlayerMatchFeed(json: unknown): PlayerMatchFeedItem[] | nul
     }
     const matchId = positiveInteger(raw.match_id)
     const startTime = positiveInteger(raw.start_time)
-    if (matchId === null || startTime === null) {
+    if (matchId === null || startTime === null || startTime > 8.64e12) {
       continue
     }
     items.push({ matchId: String(matchId), startTime: new Date(startTime * 1000).toISOString() })
@@ -371,6 +405,8 @@ export function parsePlayerMatchFeed(json: unknown): PlayerMatchFeedItem[] | nul
 /** Агрегированная история матчей окна с честным признаком полноты. */
 export interface MatchFeedResult {
   items: PlayerMatchFeedItem[]
+  /** Latest matches with hero and outcome, from the same public history response. */
+  trendMatches?: TrendMatch[]
   /** true — пагинация оборвана по лимиту, историю не исчерпали. */
   truncated: boolean
   /** Старейший полученный матч (ISO); `null`, если матчей нет. */
@@ -382,7 +418,7 @@ export interface OpenDotaPlayerService {
   fetchRecord(accountId: number, signal?: AbortSignal): Promise<SectionResult<PlayerRecord>>
   fetchRecentMatches(accountId: number, signal?: AbortSignal): Promise<SectionResult<RecentMatchesSection>>
   fetchHeroStats(accountId: number, signal?: AbortSignal): Promise<SectionResult<PlayerHeroStat[]>>
-  fetchLaneCounts(accountId: number, signal?: AbortSignal): Promise<SectionResult<LaneCounts>>
+  fetchMatchCounts(accountId: number, signal?: AbortSignal): Promise<SectionResult<PlayerMatchCounts>>
   /** История матчей за окно (для ежедневного календаря), с пагинацией и дедупликацией. */
   fetchMatchesWindow(
     accountId: number,
@@ -402,7 +438,7 @@ async function loadPlayerMatchesWindow(
   fetchImpl: typeof fetch | null,
 ): Promise<SectionResult<MatchFeedResult>> {
   const days = Number.isInteger(daysBack) && daysBack > 0 ? daysBack : 90
-  const resource = `matches?limit=${MATCHES_MAX_RECORDS}&date=${days}&project=match_id&project=start_time`
+  const resource = `matches?limit=${MATCHES_MAX_RECORDS}&date=${days}&project=match_id&project=start_time&project=hero_id&project=player_slot&project=radiant_win`
   const response = await requestPlayerJson(resource, accountId, signal, fetchImpl)
   if (!response.ok) return response
   if (!Array.isArray(response.value)) return invalid()
@@ -411,12 +447,21 @@ async function loadPlayerMatchesWindow(
   const parsed = parsePlayerMatchFeed(rows)
   if (parsed === null || (rows.length > 0 && parsed.length === 0)) return invalid()
   const items = [...new Map(parsed.map(item => [item.matchId, item])).values()]
+  const trendMatches = rows.flatMap((row): TrendMatch[] => {
+    if (!isRecord(row)) return []
+    const id = positiveInteger(row.match_id)
+    const heroId = positiveInteger(row.hero_id)
+    const time = positiveInteger(row.start_time)
+    if (id === null || time === null || !Number.isSafeInteger(id) || time > 8.64e12) return []
+    return [{ matchId: String(id), heroId, startTime: new Date(time * 1000).toISOString(),
+      outcome: matchOutcome(row.radiant_win, row.player_slot) }]
+  })
   const oldestMatchTime = items.reduce<string | null>((oldest, item) =>
     item.startTime !== null && (oldest === null || item.startTime < oldest) ? item.startTime : oldest, null)
 
   return {
     ok: true,
-    value: { items, truncated: response.value.length >= MATCHES_MAX_RECORDS || parsed.length < rows.length, oldestMatchTime },
+    value: { items, trendMatches, truncated: response.value.length >= MATCHES_MAX_RECORDS || parsed.length < rows.length, oldestMatchTime },
   }
 }
 
@@ -432,7 +477,8 @@ export function createOpenDotaPlayerService(fetchImpl?: typeof fetch): OpenDotaP
 
   return {
     async fetchRecord(accountId, signal) {
-      const response = await requestPlayerJson('wl', accountId, signal, resolveFetch())
+      // OpenDota's default filter excludes Turbo and other nonstandard modes.
+      const response = await requestPlayerJson('wl?significant=0', accountId, signal, resolveFetch())
       if (!response.ok) {
         return response
       }
@@ -465,13 +511,14 @@ export function createOpenDotaPlayerService(fetchImpl?: typeof fetch): OpenDotaP
       return stats === null ? invalid() : { ok: true, value: stats }
     },
 
-    async fetchLaneCounts(accountId, signal) {
-      const response = await requestPlayerJson('counts', accountId, signal, resolveFetch())
+    async fetchMatchCounts(accountId, signal) {
+      const response = await requestPlayerJson('counts?significant=0', accountId, signal, resolveFetch())
       if (!response.ok) {
         return response
       }
-      const counts = parseLaneCounts(response.value)
-      return counts === null ? invalid() : { ok: true, value: counts }
+      const lanes = parseLaneCounts(response.value)
+      const modes = parseGameModeCounts(response.value)
+      return lanes === null && modes === null ? invalid() : { ok: true, value: { lanes, modes } }
     },
 
     async fetchMatchesWindow(accountId, { daysBack, signal }) {

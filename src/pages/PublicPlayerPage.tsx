@@ -1,8 +1,10 @@
-import { useEffect, useId, useMemo, useState, type FormEvent } from 'react'
+import { useEffect, useId, useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import ProfileGameplay from '../components/ProfileGameplay'
 import ProfileHeader from '../components/ProfileHeader'
 import ProfileModeNav from '../components/ProfileModeNav'
+import ProfileSectionNav from '../components/ProfileSectionNav'
+import { useStratzProfile } from '../hooks/useTrendPositions'
 import SpecularButton from '../components/home/react-bits/SpecularButton'
 import { useI18n } from '../i18n/I18nContext'
 import { createOpenDotaPlayerService } from '../lib/opendotaPlayer'
@@ -11,11 +13,13 @@ import { fetchPublicSteamProfile, parsePublicPlayer, publicAccountId, type Steam
 import { playerErrorReason } from '../components/ProfileErrorNote'
 import { steamIdFromAccountId, steamProfileUrl } from '../lib/steam/steamId'
 
-function PublicPlayerResult({ accountId, loader }: {
+function PublicPlayerResult({ accountId, loader, search }: {
   accountId: number
   loader: ReturnType<typeof createPlayerProfileLoader>
+  search: ReactNode
 }) {
   const { t } = useI18n()
+  const stratz = useStratzProfile(accountId)
   const [steam, setSteam] = useState<SteamLookup | null>(null)
   const [gameplay, setGameplay] = useState<PlayerProfileLoadResult | null>(null)
   const [steamAttempts, retrySteam] = useState(0)
@@ -48,17 +52,19 @@ function PublicPlayerResult({ accountId, loader }: {
   }
   const gameErrors = gameplay?.status === 'unavailable' ? Object.values(gameplay.errors) : []
   return <>
-    <ProfileHeader steamIdentity={identity} accountId={accountId} mode="public" />
-    {steam === null && <p role="status" className="profile-note">{t('profile.public.steamLoading')}</p>}
+    {gameplay?.status === 'ok' && <ProfileSectionNav />}
+    <ProfileHeader steamIdentity={identity} accountId={accountId} mode="public"
+      rankTier={stratz.rankTier} rankState={stratz.rankState} />
+    {steam === null && <span role="status" className="profile-visually-hidden">{t('profile.public.steamLoading')}</span>}
+    {search}
     {steam !== null && steam.kind !== 'ok' && <div className="profile-unavailable panel">
       <p role="status">{t(`profile.public.steam.${steam.kind}`)}</p>
       {steam.kind !== 'notFound' && <SpecularButton animated={false} size="sm" onClick={() => retrySteam(steamAttempts + 1)}>
         {t('profile.retry')}
       </SpecularButton>}
     </div>}
-    <p className="profile-note">{t('profile.public.coverage')}</p>
     {gameplay === null && <p role="status" className="profile-loading panel">{t('profile.loading')}</p>}
-    {gameplay?.status === 'ok' && <ProfileGameplay data={gameplay.data} onRetry={reloadGameplay} />}
+    {gameplay?.status === 'ok' && <ProfileGameplay data={gameplay.data} stratz={stratz} onRetry={reloadGameplay} />}
     {gameplay !== null && gameplay.status !== 'ok' && <div className="profile-unavailable panel">
       <p role="status">{t('profile.unavailable')}</p>
       {[...new Set(gameErrors.map(error => playerErrorReason(t, error)))].map(reason => <p key={reason}>{reason}</p>)}
@@ -73,19 +79,22 @@ export default function PublicPlayerPage() {
   const accountId = rawAccountId === undefined ? null : publicAccountId(rawAccountId)
   const navigate = useNavigate()
   const loader = useMemo(() => createPlayerProfileLoader(createOpenDotaPlayerService()), [])
+  const search = <PlayerSearch key={rawAccountId ?? 'search'} initialValue={rawAccountId ?? ''}
+    compact={accountId !== null} onSearch={id => navigate('/players/' + id)} />
   return <section className="page page--profile">
     <div className="container">
       <ProfileModeNav mode="public" />
       {accountId === null && <h1>{t('profile.mode.public')}</h1>}
-      <PlayerSearch key={rawAccountId ?? 'search'} initialValue={rawAccountId ?? ''}
-        onSearch={id => navigate('/players/' + id)} />
+      {accountId === null && search}
       {rawAccountId !== undefined && accountId === null && <p role="alert">{t('profile.public.error.invalid')}</p>}
-      {accountId !== null && <PublicPlayerResult key={accountId} accountId={accountId} loader={loader} />}
+      {accountId !== null && <PublicPlayerResult key={accountId} accountId={accountId} loader={loader} search={search} />}
     </div>
   </section>
 }
 
-export function PlayerSearch({ initialValue = '', onSearch }: { initialValue?: string; onSearch: (id: number) => void }) {
+export function PlayerSearch({ initialValue = '', compact = false, onSearch }: {
+  initialValue?: string; compact?: boolean; onSearch: (id: number) => void
+}) {
   const { t } = useI18n()
   const inputId = useId()
   const [value, setValue] = useState(initialValue)
@@ -100,15 +109,16 @@ export function PlayerSearch({ initialValue = '', onSearch }: { initialValue?: s
     setError(null)
     onSearch(result.accountId)
   }
-  return <form className="panel profile-search" onSubmit={submit}>
+  return <form className={`panel profile-search${compact ? ' profile-search--compact' : ''}`} onSubmit={submit}>
     <label htmlFor={inputId}>{t('profile.public.search')}</label>
     <div className="profile-search__row">
       <input id={inputId} type="text" value={value} onChange={event => { setValue(event.target.value); setError(null) }}
         maxLength={200} autoComplete="off" spellCheck={false} aria-invalid={error !== null}
-        aria-describedby={inputId + (error ? '-error' : '-hint')} />
-      <SpecularButton type="submit" size="sm" radius={10}>{t('profile.public.submit')}</SpecularButton>
+        aria-describedby={error ? inputId + '-error' : compact ? undefined : inputId + '-hint'}
+        placeholder={compact ? t('profile.public.hint') : undefined} />
+      <button type="submit" className="btn btn--ghost profile-search__button">{t('profile.public.submit')}</button>
     </div>
-    <p id={inputId + '-hint'} className="stub__hint">{t('profile.public.hint')}</p>
+    {!compact && <p id={inputId + '-hint'} className="stub__hint">{t('profile.public.hint')}</p>}
     {error && <p id={inputId + '-error'} role="alert">{t(`profile.public.error.${error}`)}</p>}
   </form>
 }

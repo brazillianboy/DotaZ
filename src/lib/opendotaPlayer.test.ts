@@ -4,6 +4,7 @@ import {
   createOpenDotaPlayerService,
   parseHeroStats,
   parseLaneCounts,
+  parseGameModeCounts,
   parsePlayerMatchFeed,
   parsePlayerRecord,
   parseRecentMatches,
@@ -31,6 +32,14 @@ describe('parsePlayerRecord (wl)', () => {
 })
 
 describe('parseRecentMatches', () => {
+  it('validates the public lobby rank and party size independently', () => {
+    const row = { match_id: 1, hero_id: 39, start_time: 1795017226 }
+    expect(parseRecentMatches([{ ...row, average_rank: 62, party_size: 3 }])?.matches[0])
+      .toMatchObject({ lobbyRank: 62, partySize: 3 })
+    expect(parseRecentMatches([{ ...row, average_rank: 79, party_size: 0 }])?.matches[0])
+      .toMatchObject({ lobbyRank: null, partySize: null })
+  })
+
   const validEntry = {
     match_id: 9095565720,
     player_slot: 128,
@@ -124,9 +133,9 @@ describe('parsePlayerMatchFeed', () => {
 })
 
 describe('fetchMatchesWindow', () => {
-  it('requests the calendar in one call, deduplicates and tracks the oldest date', async () => {
+  it('loads the calendar and trends in one call, deduplicates calendar entries and tracks the oldest date', async () => {
     const fetcher = vi.fn<typeof fetch>().mockResolvedValue(Response.json([
-      { match_id: 1, start_time: 1795017226 },
+      { match_id: 1, start_time: 1795017226, hero_id: 41, player_slot: 128, radiant_win: false },
       { match_id: 1, start_time: 1795017226 },
       { match_id: 2, start_time: 1795017000 },
     ]))
@@ -136,11 +145,16 @@ describe('fetchMatchesWindow', () => {
     const url = new URL(String(fetcher.mock.calls[0][0]))
     expect(url.searchParams.get('limit')).toBe(String(MATCHES_MAX_RECORDS))
     expect(url.searchParams.get('date')).toBe('90')
-    expect(url.searchParams.getAll('project')).toEqual(['match_id', 'start_time'])
+    expect(url.searchParams.getAll('project')).toEqual(['match_id', 'start_time', 'hero_id', 'player_slot', 'radiant_win'])
     expect(result).toEqual({ ok: true, value: {
       items: [
         { matchId: '1', startTime: new Date(1795017226 * 1000).toISOString() },
         { matchId: '2', startTime: new Date(1795017000 * 1000).toISOString() },
+      ],
+      trendMatches: [
+        { matchId: '1', heroId: 41, outcome: 'win', startTime: new Date(1795017226 * 1000).toISOString() },
+        { matchId: '1', heroId: null, outcome: 'unknown', startTime: new Date(1795017226 * 1000).toISOString() },
+        { matchId: '2', heroId: null, outcome: 'unknown', startTime: new Date(1795017000 * 1000).toISOString() },
       ],
       truncated: false, oldestMatchTime: new Date(1795017000 * 1000).toISOString(),
     } })
@@ -174,6 +188,22 @@ describe('fetchMatchesWindow', () => {
   })
 })
 
+describe('parseGameModeCounts', () => {
+  it('сохраняет Turbo, события, кастомки и неизвестные режимы раздельно', () => {
+    expect(parseGameModeCounts({ game_mode: {
+      15: { games: 3 }, 19: { games: 9 }, 23: { games: 8 }, 99: { games: 1 }, 22: { games: 0 },
+    } })).toEqual([
+      { mode: 19, games: 9 }, { mode: 23, games: 8 }, { mode: 15, games: 3 }, { mode: 99, games: 1 },
+    ])
+  })
+
+  it('различает пустой ответ и повреждённую разбивку', () => {
+    expect(parseGameModeCounts({ game_mode: {} })).toEqual([])
+    expect(parseGameModeCounts({})).toBeNull()
+    expect(parseGameModeCounts({ game_mode: { 22: { games: 13 }, 23: { games: -1 } } })).toBeNull()
+  })
+})
+
 describe('createOpenDotaPlayerService (фейковый fetch, без сети)', () => {
   function fakeFetch(routes: Record<string, { body: unknown; status?: number }>) {
     return (async (input: string) => {
@@ -190,12 +220,12 @@ describe('createOpenDotaPlayerService (фейковый fetch, без сети)'
   it('собирает четыре секции и разбирает ответы', async () => {
     const service = createOpenDotaPlayerService(
       fakeFetch({
-        '/wl': { body: { win: 10, lose: 2 } },
+        '/wl?significant=0': { body: { win: 10, lose: 2 } },
         '/recentMatches': {
           body: [{ match_id: 1, hero_id: 39, start_time: 1795017226, player_slot: 0, radiant_win: true }],
         },
         '/heroes': { body: [{ hero_id: 39, games: 5, win: 3 }] },
-        '/counts': { body: { lane_role: { 2: { games: 40, win: 20 } } } },
+        '/counts?significant=0': { body: { lane_role: { 2: { games: 12, win: 10 } }, game_mode: { 23: { games: 12 } } } },
       }),
     )
 
@@ -208,8 +238,9 @@ describe('createOpenDotaPlayerService (фейковый fetch, без сети)'
     const heroes = await service.fetchHeroStats(70388657)
     expect(heroes.ok && heroes.value[0]?.heroId).toBe(39)
 
-    const lanes = await service.fetchLaneCounts(70388657)
-    expect(lanes.ok && lanes.value.get(2)?.games).toBe(40)
+    const counts = await service.fetchMatchCounts(70388657)
+    expect(counts.ok && counts.value.lanes?.get(2)?.games).toBe(12)
+    expect(counts.ok && counts.value.modes).toEqual([{ mode: 23, games: 12 }])
   })
 
   it('классифицирует статусы ошибок', async () => {
@@ -227,7 +258,7 @@ describe('createOpenDotaPlayerService (фейковый fetch, без сети)'
     if (!recent.ok) expect(recent.error.kind).toBe('forbidden')
     const heroes = await service.fetchHeroStats(1)
     if (!heroes.ok) expect(heroes.error.kind).toBe('rate_limited')
-    const lanes = await service.fetchLaneCounts(1)
+    const lanes = await service.fetchMatchCounts(1)
     if (!lanes.ok) expect(lanes.error.kind).toBe('server_error')
   })
 })

@@ -1,14 +1,16 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import { useI18n } from '../i18n/I18nContext'
 import { formatUtcMonthShort } from '../i18n/formatters'
 import type { TranslationKey } from '../i18n/translations'
 import type { OpenDotaError } from '../lib/opendota'
 import type { MatchFeedResult } from '../lib/opendotaPlayer'
-import { buildActivityHeatmap, heatmapYears } from '../lib/playerStats'
+import { buildActivityHeatmap, heatmapYears, mondayShift, SECONDS_IN_DAY } from '../lib/playerStats'
 
 import ProfileErrorNote from './ProfileErrorNote'
-import RadioSelector from './RadioSelector'
+
+export const PROFILE_FULL_ACTIVITY_HASH = '#profile-activity-full'
+export const PROFILE_RECENT_ACTIVITY_HASH = '#profile-calendar-title'
 
 interface ProfileActivityProps {
   history: MatchFeedResult | null
@@ -16,6 +18,8 @@ interface ProfileActivityProps {
   /** Момент получения данных профиля (ISO) — «сейчас» для построения карты. */
   fetchedAt: string
   onRetry: () => void
+  recent?: boolean
+  action?: ReactNode
 }
 
 /** Заголовки дней недели (понедельник первым), по локали. */
@@ -55,20 +59,23 @@ function intensityLevel(matches: number): number {
  * Селектор года переключает отображение по уже загруженной истории; дни вне
  * покрытия выборки помечаются «нет данных», а не «0».
  */
-export default function ProfileActivity({ history, error, fetchedAt, onRetry }: ProfileActivityProps) {
+export default function ProfileActivity({ history, error, fetchedAt, onRetry, recent = false, action }: ProfileActivityProps) {
   const { t, formatDate, locale } = useI18n()
+  const title = recent ? 'profile.calendar.recentTitle' : 'profile.calendar.title'
+  const titleId = recent ? PROFILE_RECENT_ACTIVITY_HASH.slice(1) : 'profile-calendar-full-title'
   const [year, setYear] = useState<number | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
+  const header = (
+    <header className="profile-section__head profile-activity__head">
+      <h2 className="profile-section__title" id={titleId}>{t(title)}</h2>
+      {action}
+    </header>
+  )
 
   if (history === null) {
     return (
-      <section className="profile-section" aria-labelledby="profile-calendar-title">
-        <header className="profile-section__head">
-          <h2 className="profile-section__title" id="profile-calendar-title">
-            {t('profile.calendar.title')}
-          </h2>
-          <p className="profile-section__lead">{t('profile.calendar.lead')}</p>
-        </header>
+      <section className="profile-section" aria-labelledby={titleId}>
+        {header}
         {error !== null ? (
           <ProfileErrorNote error={error} onRetry={onRetry} />
         ) : (
@@ -79,51 +86,59 @@ export default function ProfileActivity({ history, error, fetchedAt, onRetry }: 
   }
 
   const now = new Date(fetchedAt)
-  const years = heatmapYears(history.items, now)
+  const todayKey = now.toISOString().slice(0, 10)
+  const years = recent ? [now.getUTCFullYear()] : heatmapYears(history.items, now)
   const effectiveYear = year !== null && years.includes(year) ? year : years[0]
   const oldestSeconds = history.oldestMatchTime
     ? Math.floor(Date.parse(history.oldestMatchTime) / 1000)
     : 0
-  const coverageStartSeconds = history.truncated && history.oldestMatchTime ? oldestSeconds : 0
+  const coverageStartSeconds = history.truncated
+    ? history.oldestMatchTime ? oldestSeconds : Math.floor(now.getTime() / 1000)
+    : 0
+  const recentFrom = recent
+    ? Date.parse(`${todayKey}T00:00:00Z`) / 1000 - (7 * 7 + mondayShift(todayKey)) * SECONDS_IN_DAY
+    : undefined
   const heat = buildActivityHeatmap(history.items, {
     year: effectiveYear,
     now,
     truncated: history.truncated,
     coverageStartSeconds,
+    fromSeconds: recentFrom,
   })
-  const todayKey = now.toISOString().slice(0, 10)
+  const incomplete = heat.truncated && (recentFrom === undefined || coverageStartSeconds > recentFrom)
 
-  // RENDER_BODY
   return (
-    <section className="profile-section" aria-labelledby="profile-calendar-title">
-      <header className="profile-section__head">
-        <h2 className="profile-section__title" id="profile-calendar-title">
-          {t('profile.calendar.title')}
-        </h2>
-        <p className="profile-section__lead">{t('profile.calendar.lead')}</p>
-      </header>
+    <section className="profile-section" aria-labelledby={titleId}>
+      {header}
 
       <div className="profile-heat panel">
         <div className="profile-heat__toolbar">
-          <RadioSelector legend={t('profile.calendar.yearLabel')} variant="panther"
-            options={years.map(item => ({ value: String(item), label: item }))}
-            value={String(effectiveYear)} onChange={value => { setYear(Number(value)); setSelected(null) }} />
-          <span className="profile-heat__total">
-            {t('profile.calendar.yearMatches', { year: effectiveYear, count: heat.totalMatches })}
-          </span>
+          {recent ? <span className="profile-heat__total">{t('profile.calendar.recent')}</span> : <>
+            <label className="profile-heat__year">
+              {t('profile.calendar.yearLabel')}
+              <select className="profile-heat__year-select" value={effectiveYear}
+                onChange={event => { setYear(Number(event.target.value)); setSelected(null) }}>
+                {years.map(item => <option key={item} value={item}>{item}</option>)}
+              </select>
+            </label>
+            <span className="profile-heat__total">
+              {t('profile.calendar.yearMatches', { year: effectiveYear, count: heat.totalMatches })}
+            </span>
+          </>}
         </div>
 
-        <div className="profile-heat__scroll">
+        <div className="profile-heat__scroll" tabIndex={recent ? undefined : 0}
+          role={recent ? undefined : 'region'} aria-labelledby={recent ? undefined : titleId}>
           <div
             className="profile-heat__months"
             aria-hidden="true"
-            style={{ gridTemplateColumns: `42px repeat(${heat.weeks.length}, 14px)` }}
+            style={{ gridTemplateColumns: `39px repeat(${heat.weeks.length}, 14px)` }}
           >
             {heat.monthStarts.map((month) => (
               <span
                 key={month.monthKey}
                 className="profile-heat__month"
-                style={{ gridColumn: month.weekIndex + 2 }}
+                style={{ gridColumnStart: month.weekIndex + 2 }}
               >
                 {formatUtcMonthShort(month.monthKey, locale)}
               </span>
@@ -174,14 +189,14 @@ export default function ProfileActivity({ history, error, fetchedAt, onRetry }: 
         </div>
 
         <output className="profile-heat__live" aria-live="polite">
-          {selected ?? t('profile.calendar.legend')}
+          {selected ?? (recent ? '' : t('profile.calendar.legend'))}
         </output>
 
-        {heat.totalMatches === 0 && (
-          <p className="profile-note">{t('profile.calendar.empty')}</p>
+        {heat.totalMatches === 0 && !incomplete && (
+          <p className="profile-note">{t(recent ? 'profile.calendar.recentEmpty' : 'profile.calendar.empty')}</p>
         )}
 
-        <div className="profile-heat__legend">
+        {!recent && <div className="profile-heat__legend">
           <span className="profile-heat__legend-text">{t('profile.calendar.less')}</span>
           <span className="profile-heat__scale" aria-hidden="true">
             <span className="profile-heat__swatch profile-heat__swatch--0" />
@@ -191,19 +206,19 @@ export default function ProfileActivity({ history, error, fetchedAt, onRetry }: 
             <span className="profile-heat__swatch profile-heat__swatch--4" />
           </span>
           <span className="profile-heat__legend-text">{t('profile.calendar.more')}</span>
-        </div>
+        </div>}
 
-        {heat.truncated && heat.coverageStart !== null ? (
+        {incomplete && heat.coverageStart !== null ? (
           <p className="profile-note profile-note--warn" role="note">
             {t('profile.calendar.coverageTruncated', {
               from: formatDate(heat.coverageStart) ?? '—',
             })}
           </p>
-        ) : (
+        ) : !recent ? (
           <p className="profile-note" role="note">
             {t('profile.calendar.complete')}
           </p>
-        )}
+        ) : null}
       </div>
     </section>
   )

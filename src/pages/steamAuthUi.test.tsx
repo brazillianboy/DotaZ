@@ -57,12 +57,10 @@ afterEach(() => {
 })
 
 describe('Task 20A: страница входа', () => {
-  it('в RU основной кнопкой является «Войти через Steam»', () => {
+  it('оставляет Steam единственным способом входа в интерфейсе', () => {
     const html = render(<LoginPage />)
     expect(html).toContain('Войти через Steam')
-    expect(html).toContain('или войдите по email')
-    expect(html).toContain('type="email"')
-    expect(html).not.toContain('временно сохранён')
+    expect(html).not.toMatch(/type="(?:email|password)"|href="\/register"/)
   })
 
   it('английский словарь содержит требуемую подпись кнопки', () => {
@@ -83,16 +81,17 @@ describe('Task 20A: страница входа', () => {
     expect(html).toContain('Не удалось подтвердить ответ Steam')
   })
 
-  it('неизвестный код ошибки не превращается в успех', () => {
+  it('игнорирует неизвестный код ошибки и оставляет вход доступным', () => {
     const html = render(<LoginPage />, '/login?steam_error=<script>')
     expect(html).not.toContain('<script>')
-    expect(html).toContain('или войдите по email')
+    expect(html).not.toContain('role="alert"')
+    expect(html).toContain('Войти через Steam')
   })
 
-  it('сохраняет форму email как временный legacy-вход', () => {
-    const html = render(<LoginPage />)
-    expect(html).toContain('Email')
-    expect(html).toContain('Пароль')
+  it('сообщает об отсутствии настройки Steam и отключает кнопку', () => {
+    const html = render(<LoginPage />, '/login', authValue({ isSteamConfigured: false }))
+    expect(html).toMatch(/<button[^>]+disabled=""[^>]*>Войти через Steam/)
+    expect(html).toContain(ru['auth.steam.error.notConfigured'])
   })
 })
 
@@ -167,11 +166,10 @@ describe('Task 21.2: навигация и действия шапки', () => {
     expect(html).toMatch(/<a[^>]+aria-current="page"[^>]+href="\/about"/)
   })
 
-  it('рендерит вход и регистрацию настоящими ссылками со Specular-оформлением', () => {
+  it('рендерит ссылку на вход без отдельной регистрации в шапке', () => {
     const html = render(<AppHeader />)
-    for (const route of ['login', 'register']) {
-      expect(html).toMatch(new RegExp('<a[^>]+class="specular-button [^"]+"[^>]+href="/' + route + '"'))
-    }
+    expect(html).toMatch(/<a[^>]+class="specular-button [^"]+"[^>]+href="\/login"/)
+    expect(html).not.toContain('href="/register"')
   })
 
   it('во время восстановления сессии показывает статус без действий аккаунта', () => {

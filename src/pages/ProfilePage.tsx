@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import ProfileGameplay from '../components/ProfileGameplay'
 import ProfileModeNav from '../components/ProfileModeNav'
+import ProfileSectionNav from '../components/ProfileSectionNav'
+import { useStratzProfile } from '../hooks/useTrendPositions'
 import SpecularButton from '../components/home/react-bits/SpecularButton'
 import ProfileHeader from '../components/ProfileHeader'
 import ProfileProgress from '../components/ProfileProgress'
@@ -57,6 +59,7 @@ function PersonalProfile() {
   const [playerState, setPlayerState] = useState<PlayerViewState>({ status: 'idle' })
   const [reportsState, setReportsState] = useState<SavedAnalysesState>({ status: 'loading' })
   const [reloadToken, setReloadToken] = useState(0)
+  const [reportsReloadToken, setReportsReloadToken] = useState(0)
 
   const loader = useMemo(() => createPlayerProfileLoader(createOpenDotaPlayerService()), [])
   const reportsGuard = useRef(createRequestGuard())
@@ -71,6 +74,7 @@ function PersonalProfile() {
   const steamId64 = steamIdentity?.steamId64 ?? null
   const currentKey = `${user?.id ?? ''}:${steamId64 ?? ''}`
   const accountId = accountIdFromSteamId64(steamId64)
+  const stratz = useStratzProfile(accountId)
 
   async function handleLink() {
     if (linking) {
@@ -153,7 +157,7 @@ function PersonalProfile() {
       }
       if (result.status === 'list') {
         setReportsState(
-          result.items.length === 0
+          result.items.length === 0 && result.skippedCount === 0
             ? { status: 'empty' }
             : { status: 'list', items: result.items, skipped: result.skippedCount },
         )
@@ -171,10 +175,13 @@ function PersonalProfile() {
     })
 
     return () => reportsGuard.current.invalidate()
-  }, [authLoading, user, historyService, reloadToken])
+  }, [authLoading, user, historyService, reportsReloadToken])
 
   const handleRetry = useCallback(() => {
     setReloadToken((token) => token + 1)
+  }, [])
+  const handleReportsRetry = useCallback(() => {
+    setReportsReloadToken(token => token + 1)
   }, [])
 
   // Защита от устаревшего состояния: данные прошлого аккаунта не показываются.
@@ -230,7 +237,9 @@ function PersonalProfile() {
     <section className="page page--profile">
       <div className="container">
         <ProfileModeNav mode="personal" />
-        <ProfileHeader steamIdentity={steamIdentity} accountId={accountId} />
+        {view.status === 'ready' && <ProfileSectionNav personal />}
+        <ProfileHeader steamIdentity={steamIdentity} accountId={accountId}
+          rankTier={stratz.rankTier} rankState={stratz.rankState} />
 
         {accountId === null && (
           <p className="auth-alert auth-alert--error" role="alert">
@@ -264,18 +273,10 @@ function PersonalProfile() {
 
         {view.status === 'ready' && (
           <>
-            <nav className="section-links panel" aria-label={t('profile.sectionNavigation')}>
-              <a href="#profile-overview-title">{t('profile.overview.title')}</a>
-              <a href="#profile-recent-title">{t('profile.recent.title')}</a>
-              <a href="#profile-calendar-title">{t('profile.activity.title')}</a>
-              <a href="#profile-saved-title">{t('profile.saved.title')}</a>
-              <a href="#profile-progress-title">{t('profile.progress.title')}</a>
-            </nav>
+            <ProfileGameplay data={view.data} stratz={stratz} onRetry={handleRetry} />
 
-            <ProfileGameplay data={view.data} onRetry={handleRetry} />
-
-            <div className="profile-grid">
-              <ProfileSavedAnalyses state={reportsState} onRetry={handleRetry} />
+            <div className="profile-grid profile-grid--reports">
+              <ProfileSavedAnalyses state={reportsState} onRetry={handleReportsRetry} />
               <ProfileProgress />
             </div>
           </>

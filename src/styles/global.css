@@ -4,25 +4,25 @@
    ============================================================ */
 
 :root {
-  --bg-primary: #0d0d15;
-  --bg-secondary: #13131e;
-  --bg-panel: #181823;
-  --surface-raised: #1d1c29;
-  --surface-gradient: linear-gradient(145deg, #1e1c29, #151520 64%);
-  --surface-line: #3b303e;
+  --bg-primary: #000;
+  --bg-secondary: #101113;
+  --bg-panel: #151619;
+  --surface-raised: #1b1d21;
+  --surface-gradient: var(--bg-panel);
+  --surface-line: #2c2e33;
   --focus-ring: #ff9dab;
 
   --accent-primary: #ef3038;
   --accent-hover: #ff4149;
 
   --text-primary: #f5f7fb;
-  --text-secondary: #aebbd0;
+  --text-secondary: #aeb4be;
 
   --border-subtle: rgba(255, 255, 255, 0.12);
 
   --radius-md: 12px;
   --radius-lg: 16px;
-  --shadow-panel: 0 18px 40px rgba(0, 0, 0, 0.35);
+  --shadow-panel: none;
   --header-h: 68px;
 
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue',

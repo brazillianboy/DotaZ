@@ -36,3 +36,7 @@ verify_jwt = true
 [functions.stratz-lane-outcomes]
 # JWT на шлюзе и действующая пользовательская сессия в обработчике.
 verify_jwt = true
+
+[functions.stratz-player-trends]
+# Публичная статистика только для открытых профилей STRATZ.
+verify_jwt = false

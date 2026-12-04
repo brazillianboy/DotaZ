@@ -93,7 +93,7 @@ export async function loadHistoryPage(
   return {
     status: 'list',
     items: result.items,
-    hasMore: result.items.length === pageSize,
+    hasMore: result.items.length + result.skippedCount >= pageSize,
     skippedCount: result.skippedCount,
     offset,
   }

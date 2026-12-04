@@ -21,7 +21,10 @@ function baseService(): OpenDotaPlayerService {
     fetchRecentMatches: async () =>
       ok({ matches: [{ matchId: '1', heroId: 1, outcome: 'win', kills: 1, deaths: 2, assists: 3, durationSeconds: 1800, startTime: '2026-11-18T00:00:00.000Z', laneRole: 2 }], skipped: 0 }),
     fetchHeroStats: async () => ok([{ heroId: 39, games: 5, wins: 3, winRatePercent: 60 }]),
-    fetchLaneCounts: async () => ok(new Map([[2, { games: 40, wins: 20 }]])),
+    fetchMatchCounts: async () => ok({
+      lanes: new Map([[2, { games: 40, wins: 20 }]]),
+      modes: [{ mode: 23, games: 3 }, { mode: 15, games: 1 }],
+    }),
     fetchMatchesWindow: async () =>
       ok({ items: [{ matchId: '909', startTime: '2026-11-18T00:00:00.000Z' }], truncated: false, oldestMatchTime: '2026-11-18T00:00:00.000Z' }),
   }
@@ -39,6 +42,7 @@ describe('createPlayerProfileLoader', () => {
       expect(result.data.history?.truncated).toBe(false)
       expect(result.data.lanes?.knownGames).toBe(40)
       expect(result.data.lanes?.examined).toBe(40)
+      expect(result.data.modes).toEqual([{ mode: 23, games: 3 }, { mode: 15, games: 1 }])
     }
   })
 
@@ -60,7 +64,7 @@ describe('createPlayerProfileLoader', () => {
     service.fetchRecord = async () => fail('network')
     service.fetchRecentMatches = async () => fail('network')
     service.fetchHeroStats = async () => fail('network')
-    service.fetchLaneCounts = async () => fail('network')
+    service.fetchMatchCounts = async () => fail('network')
     service.fetchMatchesWindow = async () => fail('network')
     const loader = createPlayerProfileLoader(service, { now: () => 0 })
     const result = await loader.load(70388657)

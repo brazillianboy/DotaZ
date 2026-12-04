@@ -7,6 +7,7 @@ import HeroAtmosphere, { useHeroEffects } from '../components/home/HeroAtmospher
 import HeroMark from '../components/home/HeroMark'
 import SpecularButton from '../components/home/react-bits/SpecularButton'
 import { useI18n } from '../i18n/I18nContext'
+import type { TranslationKey } from '../i18n/translations'
 import { matchIdErrorText, type MatchIdErrorCode } from '../i18n/errors'
 import { validateMatchId } from '../lib/opendota'
 
@@ -18,7 +19,31 @@ const features = [
   { key: 'languages', path: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM3 12h18M12 3c-4 4-4 14 0 18m0-18c4 4 4 14 0 18' },
 ] as const
 
-const steps = ['step1', 'step2', 'step3', 'step4'] as const
+const officialNews = [
+  {
+    id: 'dota',
+    title: 'home.news.dota',
+    items: [
+      { key: 'cosmicChaos', date: '2026-12-03', href: 'https://www.dota2.com/newsentry/689775303935921243', image: 'cosmic-chaos.jpg', source: 'Valve' },
+      { key: 'patch742a', date: '2026-11-24', href: 'https://www.dota2.com/patches/7.42a', image: 'dota-patch.jpg', source: 'Valve' },
+    ],
+  },
+  {
+    id: 'esports',
+    title: 'home.news.esports',
+    items: [
+      { key: 'dreamleague', date: '2026-12-02', href: 'https://pro.eslgaming.com/dreamleague/', image: 'dreamleague-logo.png', logo: true, source: 'ESL' },
+      { key: 'blastSlam', date: '2026-11-29', href: 'https://blast.tv/dota/tournaments/blast-slam-ix/series/34171de9/liquid-yandex', image: 'blast-slam-ix.jpg', source: 'BLAST' },
+    ],
+  },
+] as const satisfies readonly { id: string; title: TranslationKey; items: readonly {
+  key: string; date: string; href: string; image: string; logo?: boolean; source: string;
+}[] }[]
+
+const projectNews = [
+  { key: 'profiles', date: '2026-12-04', to: '/players' },
+  { key: 'history', date: '2026-12-04', to: '/history' },
+] as const
 
 function trackHero(event: PointerEvent<HTMLElement>) {
   if (event.pointerType !== 'mouse') return
@@ -39,11 +64,12 @@ function resetHero(event: PointerEvent<HTMLElement>) {
 
 export default function HomePage() {
   const navigate = useNavigate()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [matchId, setMatchId] = useState('')
   const [matchIdError, setMatchIdError] = useState<MatchIdErrorCode | null>(null)
   const [isPending, startTransition] = useTransition()
   const animated = useHeroEffects()
+  const newsDate = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
   function handleMatchSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -132,20 +158,54 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="home-section" aria-labelledby="home-steps-title">
+      <section className="home-section" aria-labelledby="home-news-title">
         <div className="container">
-          <h2 id="home-steps-title">{t('home.stepsTitle')}</h2>
-          <ol className="home-steps">
-            {steps.map((step, index) => (
-              <li key={step}>
-                <span aria-hidden="true">{index + 1}</span>
-                <div>
-                  <h3>{t(`home.${step}.title`)}</h3>
-                  <p>{t(`home.${step}.text`)}</p>
-                </div>
-              </li>
+          <h2 id="home-news-title">{t('home.news.title')}</h2>
+          <div className="home-news">
+            {officialNews.map(({ id, title, items }) => (
+              <section key={id} className="home-news__feed" aria-labelledby={`home-news-${id}`}>
+                <header className="home-news__head">
+                  <h3 id={`home-news-${id}`}>{t(title)}</h3>
+                  {id === 'dota' && (
+                    <a href={`https://www.dota2.com/news?l=${locale === 'ru' ? 'russian' : 'english'}`}>
+                      {t('home.news.allDota')} <span aria-hidden="true">↗</span>
+                    </a>
+                  )}
+                </header>
+                <ul>
+                  {items.map(item => (
+                    <li key={item.key} className="home-news__story">
+                      <div className={`home-news__image${'logo' in item && item.logo ? ' home-news__image--logo' : ''}`}>
+                        <img src={`/assets/news/${item.image}`} alt="" loading="lazy" decoding="async" />
+                      </div>
+                      <div>
+                        <div className="home-news__meta">
+                          <time dateTime={item.date}>{newsDate.format(new Date(item.date))}</time>
+                          <span>{item.source}</span>
+                        </div>
+                        <h4><a href={item.href}>{t(`home.news.${item.key}.title`)}</a></h4>
+                        <p>{t(`home.news.${item.key}.text`)}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
             ))}
-          </ol>
+            <section className="home-news__feed" aria-labelledby="home-news-project">
+              <header className="home-news__head">
+                <h3 id="home-news-project">DotaZ</h3>
+              </header>
+              <ul>
+                {projectNews.map(({ key, date, to }) => (
+                  <li key={key}>
+                    <time dateTime={date}>{newsDate.format(new Date(date))}</time>
+                    <h4><Link to={to}>{t(`home.news.${key}.title`)}</Link></h4>
+                    <p>{t(`home.news.${key}.text`)}</p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </div>
         </div>
       </section>
 

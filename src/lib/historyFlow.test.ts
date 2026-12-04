@@ -94,7 +94,7 @@ describe('состояния страницы истории', () => {
   })
 
   it('возвращает список отчётов и признак возможной догрузки', async () => {
-    const items = [makeItem({ id: 'row-1' }), makeItem({ id: 'row-2' })]
+    const items = [makeItem({ id: 'row-1' })]
     const { state, service } = makeFakeService({ ok: true, items, skippedCount: 1 })
 
     const result = await loadHistoryPage(makeDeps({ service, pageSize: 2 }), 0)
@@ -103,7 +103,7 @@ describe('состояния страницы истории', () => {
     if (result.status !== 'list') {
       return
     }
-    expect(result.items).toHaveLength(2)
+    expect(result.items).toHaveLength(1)
     expect(result.hasMore).toBe(true) // вернулась полная страница
     expect(result.skippedCount).toBe(1)
     expect(result.offset).toBe(0)

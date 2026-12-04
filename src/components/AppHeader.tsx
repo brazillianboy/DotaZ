@@ -141,6 +141,11 @@ export default function AppHeader() {
                 </NavLink>
               </li>
               <li>
+                <NavLink to="/matches" className="main-nav__link">
+                  {t('nav.matches')}
+                </NavLink>
+              </li>
+              <li>
                 <NavLink to="/history" className="main-nav__link">
                   {t('nav.history')}
                 </NavLink>
@@ -173,14 +178,9 @@ export default function AppHeader() {
             )}
 
             {!loading && !user && (
-              <>
-                <SpecularButton className="header-account" size="sm" radius={9} proximity={45} to="/login">
-                  {t('nav.login')}
-                </SpecularButton>
-                <SpecularButton className="header-account header-account--accent" size="sm" radius={9} lineColor="#ffbfc5" baseColor="#ae233b" proximity={45} to="/register">
-                  {t('nav.register')}
-                </SpecularButton>
-              </>
+              <SpecularButton className="header-account" size="sm" radius={9} proximity={45} to="/login">
+                {t('nav.login')}
+              </SpecularButton>
             )}
 
             {!loading && user && (
