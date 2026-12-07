@@ -1,5 +1,6 @@
 import type { TranslationKey } from '../i18n/translations'
 import type { NormalizedPlayer } from '../types/match'
+import { comparisonLaneRole, type PlayerLane } from './laneOutcomes'
 import {
   compareLaningWithBenchmark,
   hasDisplayableComparison,
@@ -303,6 +304,7 @@ function compareInsights(a: PlayerInsight, b: PlayerInsight): number {
 export interface BuildInsightsParams {
   /** Выбранный пользователем участник (только он анализируется). */
   player: NormalizedPlayer | null
+  lane?: PlayerLane
   /** Числовой id патча матча — сравнение строго в пределах патча. */
   patchId: number | null
   /** Нормативы Task 16; `null` — статистические сравнения недоступны. */
@@ -317,6 +319,7 @@ export interface BuildInsightsParams {
  */
 export function buildPlayerInsights({
   player,
+  lane,
   patchId,
   benchmark,
 }: BuildInsightsParams): PlayerInsights {
@@ -352,7 +355,7 @@ export function buildPlayerInsights({
       benchmark,
       {
         heroId: player.hero_id,
-        laneRole: player.lane_role,
+        laneRole: comparisonLaneRole(player, lane),
         patchId,
         intervalMinutes: laning.interval.minutes,
       },

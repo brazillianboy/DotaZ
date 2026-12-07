@@ -38,6 +38,22 @@ function setup(provider = () => upstream(), user: unknown = { id: userId, role: 
 afterEach(() => vi.useRealTimers())
 
 describe('Application lane outcomes endpoint', () => {
+  it('publishes the new contract and preserves partial per-player data independently of physical lane', async () => {
+    const stats = {
+      lastHitsPerMinute: Array(10).fill(2), experiencePerMinute: Array(15).fill(10),
+      networthPerMinute: Array.from({ length: 16 }, (_, index) => index * 100),
+      killEvents: [{ time: 901 }, { time: 20 }, { time: 10 }], deathEvents: null,
+      itemPurchases: [{ time: 29, itemId: 1 }, { time: -89, itemId: 29 }],
+    }
+    const player = { matchId: Number(matchId), playerSlot: 0, heroId: 6, isRadiant: true, lane: null, position: 'POSITION_1', stats }
+    const { handler } = setup(() => upstream(Number(matchId), 1796000000, [player]))
+    const result = await handler(request())
+    expect(result.status).toBe(200)
+    expect(await result.json()).toMatchObject({ contractVersion: 2, playerLanes: [], playerAnalytics: [{
+      position: 1, kills: [10, 20], deaths: null, purchases: [{ time: -89, itemId: 29 }, { time: 29, itemId: 1 }],
+      samples: [{ minute: 10, lastHits: 20, xp: 100, netWorth: 1000 }, { minute: 15, lastHits: null, xp: 150, netWorth: 1500 }],
+    }] })
+  })
   it('handles CORS preflight without accessing Auth or STRATZ', async () => {
     const { handler, fetchImpl } = setup()
     const result = await handler(new Request(endpoint, { method: 'OPTIONS' }))

@@ -79,6 +79,7 @@ export function applyDocumentLanguage(
     return
   }
   doc.documentElement.lang = locale
+  doc.title = translations[locale]['site.title']
 }
 
 function createTranslate(locale: Locale) {

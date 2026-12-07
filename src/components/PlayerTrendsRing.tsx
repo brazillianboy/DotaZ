@@ -184,15 +184,19 @@ export default function PlayerTrendsRing({ accountId, matches, positions, unavai
     })
   }
 
-  const escape = (event: { key: string }) => {
-    if (event.key === 'Escape') clear()
-  }
   const closeDetails = () => {
     clear()
-    const button = chart.current?.querySelector<SVGElement>(`[data-kind="${active?.kind}"][data-key="${active?.key}"]`)
+    const origin = selected ?? active
+    const button = chart.current?.querySelector<SVGElement>(`[data-kind="${origin?.kind}"][data-key="${origin?.key}"]`)
     clearFocusDetails.current = true
     button?.focus()
     clearFocusDetails.current = false
+  }
+  const escape = (event: { key: string; preventDefault(): void; stopPropagation(): void }) => {
+    if (event.key !== 'Escape' || !active) return
+    event.preventDefault()
+    event.stopPropagation()
+    closeDetails()
   }
   const heading = label(active?.kind ?? 'position', active?.key ?? 0)
   const otherKind = active?.kind === 'hero' ? 'position' : 'hero'

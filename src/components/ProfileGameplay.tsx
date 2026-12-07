@@ -49,7 +49,7 @@ export default function ProfileGameplay({ data, stratz, onRetry }: {
         <ProfileOverview record={data.record} recordError={data.errors.record ?? null}
           latestMatch={data.recentMatches?.[0] ?? null} stratzMatches={stratz.matches}
           distribution={<ProfileMatchDistribution modes={data.modes} recordTotal={data.record?.total ?? null}
-            matches={trendMatches} positions={stratz.positions} />}
+            matches={trendMatches} positions={stratz.positions} positionsState={stratz.positionsState} />}
           recentError={data.errors.recent ?? null} onRetry={onRetry} compact />
         <ProfileRecentMatches matches={data.recentMatches} stratzMatches={stratz.matches} skipped={data.recentSkipped}
           error={data.errors.recent ?? null} onRetry={onRetry} />

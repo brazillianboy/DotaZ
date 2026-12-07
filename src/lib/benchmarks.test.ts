@@ -161,6 +161,14 @@ describe('parseBenchmarkSnapshot — валидация', () => {
 })
 
 describe('selectBenchmark — герой, линия, патч', () => {
+  it('does not equate an OpenDota patch family with a lettered patch', () => {
+    const snapshot = makeSnapshot({ patch: '7.42a', patch_id: 61 })
+    const query = { heroId: 6, laneRole: 1, patchId: 61, intervalMinutes: 15 }
+    expect(parseBenchmarkSnapshot(snapshot).ok).toBe(true)
+    expect(selectBenchmark(snapshot, query).status).toBe('patch-mismatch')
+    expect(selectBenchmark(snapshot, { ...query, patchVersion: '7.42' }).status).toBe('patch-mismatch')
+    expect(selectBenchmark(snapshot, { ...query, patchVersion: '7.42a' }).status).toBe('ready')
+  })
   const snapshot = makeSnapshot()
 
   it('находит бакет по герою и линии', () => {

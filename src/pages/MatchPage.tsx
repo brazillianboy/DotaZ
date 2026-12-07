@@ -20,7 +20,7 @@ import ReportPersistenceNotice from '../components/ReportPersistenceNotice'
 import TeamOverview from '../components/TeamOverview'
 import { useAuth } from '../hooks/useAuth'
 import { useLaneOutcomes } from '../hooks/useLaneOutcomes'
-import { resolvePlayerLane } from '../lib/laneOutcomes'
+import { resolvePlayerAnalytics, resolvePlayerLane } from '../lib/laneOutcomes'
 import {
   loadOrCreatePersonalReport,
   retrySaveReport,
@@ -344,6 +344,9 @@ export default function MatchPage() {
   const selectedLane = match && selectedPlayer && state.status === 'report'
     ? resolvePlayerLane(match, state.view.matchId, selectedPlayer, laneOutcomes)
     : undefined
+  const stratzAnalytics = match && selectedPlayer && state.status === 'report'
+    ? resolvePlayerAnalytics(match, state.view.matchId, selectedPlayer, laneOutcomes)
+    : null
 
   // Сохранённые наблюдения из снимка отчёта: правила заново не пересчитываются.
   const selectedAnalysis =
@@ -394,14 +397,15 @@ export default function MatchPage() {
                 />,
                 charts: <MatchTimeline match={match} selectedSlot={selectedSlot} />,
                 items: <>
-                  <MatchPurchaseTimeline players={match.players} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
+                  <MatchPurchaseTimeline match={match} matchId={state.view.matchId} laneOutcomes={laneOutcomes}
+                    selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
                   {itemTimingSnapshot !== undefined && (
-                    <ItemTimings player={selectedPlayer} lane={selectedLane} patch={match.patch} snapshot={itemTimingSnapshot} />
+                    <ItemTimings player={selectedPlayer} lane={selectedLane} stratz={stratzAnalytics} patch={match.patch} snapshot={itemTimingSnapshot} />
                   )}
                   <AbilityBuild players={match.players} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
                 </>,
                 lane: <>
-                  <LaneReport player={selectedPlayer} lane={selectedLane} />
+                  <LaneReport player={selectedPlayer} lane={selectedLane} stratz={stratzAnalytics} />
                   {benchmarkSnapshot !== undefined && (
                     <LaningBenchmarks player={selectedPlayer} lane={selectedLane} patch={match.patch} snapshot={benchmarkSnapshot} />
                   )}

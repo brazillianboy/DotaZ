@@ -94,19 +94,18 @@ export function buildItemTimeline(
     return empty
   }
 
-  let droppedInvalid = 0
   let hiddenConsumables = 0
   let hiddenRecipes = 0
   const occurrences = new Map<string, number>()
   const repeated = new Set<string>()
-  const candidates: { entry: TimelineEntry; order: number }[] = []
+  const candidates: TimelineEntry[] = []
   let unknownItems = 0
 
-  purchaseLog.forEach((purchase, order) => {
-    if (!isValidTime(purchase.time) || typeof purchase.key !== 'string' || purchase.key.length === 0) {
-      droppedInvalid += 1
-      return
-    }
+  const ordered = purchaseLog.filter(purchase =>
+    isValidTime(purchase.time) && typeof purchase.key === 'string' && purchase.key.length > 0,
+  ).sort((a, b) => a.time - b.time)
+  const droppedInvalid = purchaseLog.length - ordered.length
+  ordered.forEach(purchase => {
     const key = purchase.key
     const category = classifyPurchaseItem(key)
     if (category === 'consumable') {
@@ -131,16 +130,13 @@ export function buildItemTimeline(
       unknownItems += 1
     }
     candidates.push({
-      order,
-      entry: {
-        key,
-        name: itemDisplayName(key),
-        iconUrl: itemIconUrl(key),
-        timeSeconds: purchase.time,
-        category,
-        occurrence,
-        comparable: isComparableItem(key, category),
-      },
+      key,
+      name: itemDisplayName(key),
+      iconUrl: itemIconUrl(key),
+      timeSeconds: purchase.time,
+      category,
+      occurrence,
+      comparable: isComparableItem(key, category),
     })
   })
 
@@ -157,14 +153,12 @@ export function buildItemTimeline(
     }
   }
 
-  candidates.sort((a, b) => a.entry.timeSeconds - b.entry.timeSeconds || a.order - b.order)
-  const sorted = candidates.map((item) => item.entry)
-  const entries = sorted.slice(0, Math.max(0, limit))
+  const entries = candidates.slice(0, Math.max(0, limit))
 
   return {
     status: 'ready',
     entries,
-    hiddenByLimit: sorted.length - entries.length,
+    hiddenByLimit: candidates.length - entries.length,
     hiddenConsumables,
     hiddenRecipes,
     droppedInvalid,

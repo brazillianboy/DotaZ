@@ -43,7 +43,8 @@ describe('Report purchases', () => {
       { player_slot: 128, hero_id: 1 },
     ] })
     const html = renderToStaticMarkup(<I18nProvider initialLocale="en">
-      <MatchPurchaseTimeline players={match.players} selectedSlot={128} onSelect={() => {}} />
+      <MatchPurchaseTimeline match={match} matchId={match.match_id ?? ''} laneOutcomes={{ status: 'guest' }}
+        selectedSlot={128} onSelect={() => {}} />
     </I18nProvider>)
     expect(html).toContain('Magic Wand · -00:20')
     expect(html).toContain('Boots of Speed · 02:00')

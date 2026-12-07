@@ -7,6 +7,8 @@ export type MatchFeedKind = 'public' | 'esports'
 const endpoints = { public: 'publicMatches', esports: 'proMatches' } as const
 const DISPLAY_LIMIT = 12
 
+export class InvalidMatchFeedError extends Error {}
+
 export interface MatchFeedRow {
   id: string
   startedAt: string | null
@@ -31,7 +33,7 @@ function roster(value: unknown): number[] {
 }
 
 export function parseMatchFeed(value: unknown, kind: MatchFeedKind): MatchFeedRow[] {
-  if (!Array.isArray(value)) throw new Error('Invalid OpenDota match feed')
+  if (!Array.isArray(value)) throw new InvalidMatchFeedError('Invalid OpenDota match feed')
   const rows = new Map<string, MatchFeedRow>()
   for (const raw of value) {
     if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) continue
@@ -48,6 +50,7 @@ export function parseMatchFeed(value: unknown, kind: MatchFeedKind): MatchFeedRo
       radiant, dire, league: name(raw.league_name),
     })
   }
+  if (value.length > 0 && rows.size === 0) throw new InvalidMatchFeedError('No valid rows in OpenDota match feed')
   return [...rows.values()]
     .sort((a, b) => (b.startedAt ?? '').localeCompare(a.startedAt ?? ''))
     .slice(0, DISPLAY_LIMIT)
@@ -58,5 +61,12 @@ export async function fetchMatchFeed(kind: MatchFeedKind, signal: AbortSignal): 
     signal: AbortSignal.any([signal, AbortSignal.timeout(OPENDOTA_REQUEST_TIMEOUT_MS)]),
   })
   if (!response.ok) throw new Error(response.status === 429 ? 'rate-limit' : 'OpenDota request failed')
-  return parseMatchFeed(await response.json(), kind)
+  let payload: unknown
+  try {
+    payload = await response.json()
+  } catch (error) {
+    if (error instanceof SyntaxError) throw new InvalidMatchFeedError('Invalid JSON in OpenDota match feed')
+    throw error
+  }
+  return parseMatchFeed(payload, kind)
 }

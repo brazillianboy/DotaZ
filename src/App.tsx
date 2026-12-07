@@ -1,21 +1,23 @@
+import { lazy } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 
 import AppLayout from './components/AppLayout'
 import AboutPage from './pages/AboutPage'
 import ProtectedRoute from './components/ProtectedRoute'
 import AuthConfirmPage from './pages/AuthConfirmPage'
-import HistoryPage from './pages/HistoryPage'
-import HeroPage from './pages/HeroPage'
-import HeroesPage from './pages/HeroesPage'
 import HomePage from './pages/HomePage'
 import LoginPage from './pages/LoginPage'
-import MatchBrowserPage from './pages/MatchBrowserPage'
-import MatchPage from './pages/MatchPage'
 import NotFoundPage from './pages/NotFoundPage'
-import ProfilePage from './pages/ProfilePage'
-import PublicPlayerPage from './pages/PublicPlayerPage'
-import ProgressPage from './pages/ProgressPage'
 import SteamCallbackPage from './pages/SteamCallbackPage'
+
+const HistoryPage = lazy(() => import('./pages/HistoryPage'))
+const HeroPage = lazy(() => import('./pages/HeroPage'))
+const HeroesPage = lazy(() => import('./pages/HeroesPage'))
+const MatchBrowserPage = lazy(() => import('./pages/MatchBrowserPage'))
+const MatchPage = lazy(() => import('./pages/MatchPage'))
+const ProfilePage = lazy(() => import('./pages/ProfilePage'))
+const PublicPlayerPage = lazy(() => import('./pages/PublicPlayerPage'))
+const ProgressPage = lazy(() => import('./pages/ProgressPage'))
 
 /**
  * Маршрутизация приложения (Tasks 2–4, расширение Task 20A).

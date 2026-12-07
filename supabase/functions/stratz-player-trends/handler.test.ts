@@ -12,6 +12,12 @@ const response = (overrides = {}) => Response.json({
 const request = () => new Request(`${endpoint}?accountId=${accountId}`)
 
 describe('Public STRATZ profile positions', () => {
+  it('reports a malformed match list as an invalid provider response', async () => {
+    const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ matches: [null] }))
+    const result = await createStratzPlayerTrendsHandler({ token: 'server-test', fetchImpl })(request())
+    expect(result.status).toBe(502)
+    expect(await result.json()).toEqual({ code: 'invalid_provider_response' })
+  })
   it('makes a single constrained query and returns only valid normalized positions', async () => {
     const fetchImpl = vi.fn<typeof fetch>().mockResolvedValue(response({ matches: [
       match, { ...match, id: 101 }, { ...match, id: 102, players: [{ ...player, matchId: 102, position: 'UNKNOWN' }] },

@@ -163,8 +163,10 @@ describe('Метаданные языка документа', () => {
     const doc = { documentElement: { lang: 'ru' } } as unknown as Document
     applyDocumentLanguage('en', doc)
     expect(doc.documentElement.lang).toBe('en')
+    expect(doc.title).toBe('DotaZ — Dota 2 Match Analysis')
     applyDocumentLanguage('ru', doc)
     expect(doc.documentElement.lang).toBe('ru')
+    expect(doc.title).toBe('DotaZ — анализ матчей Dota 2')
   })
 
   it('без DOM не падает (SSR)', () => {

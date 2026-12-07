@@ -1,6 +1,6 @@
 import { useI18n } from '../i18n/I18nContext'
 import { openDotaLaneRoleText, playerLaneText, statText } from '../i18n/viewLabels'
-import type { PlayerLane } from '../lib/laneOutcomes'
+import { comparisonLaneRole, type PlayerLane } from '../lib/laneOutcomes'
 import {
   BENCHMARK_METRICS,
   compareLaningWithBenchmark,
@@ -54,7 +54,7 @@ export default function LaningBenchmarks({ player, lane, patch, snapshot }: Lani
           snapshot,
           {
             heroId: player.hero_id,
-            laneRole: player.lane_role,
+            laneRole: comparisonLaneRole(player, lane),
             patchId: patch,
             intervalMinutes: player.laning.interval.minutes,
           },
@@ -69,7 +69,7 @@ export default function LaningBenchmarks({ player, lane, patch, snapshot }: Lani
 
   const statusText = (result: LaningBenchmarkResult): string => {
     if (result.status === 'missing-role') {
-      return t(lane?.source ? 'bench.status.missingOpenDotaRole' : 'bench.status.missingRole')
+      return t(lane?.source ? 'bench.status.incompatibleLane' : 'bench.status.missingRole')
     }
     if (result.status === 'missing-patch') return t('bench.status.missingPatch')
     if (result.status === 'patch-mismatch') {

@@ -92,6 +92,8 @@ export const ru = {
   'matchFeed.publicHint': 'Выборка публичных матчей из OpenDota. Составы могут быть неполными.',
   'matchFeed.esportsHint': 'Турнирные матчи из OpenDota.',
   'matchFeed.error': 'Не удалось загрузить матчи.',
+  'matchFeed.invalid': 'Источник вернул некорректный список матчей. Попробуйте ещё раз.',
+  'site.title': 'DotaZ — анализ матчей Dota 2',
   'matchFeed.rateLimit': 'OpenDota ограничил запросы. Попробуйте позже.',
   'matchFeed.empty': 'В этой выборке нет доступных матчей.',
   'matchFeed.winner': 'Победитель: {team}',
@@ -300,6 +302,10 @@ export const ru = {
 
   // --- Ранняя стадия 00:00–15:00 ---
   'laning.title': 'Стадия линии — {interval}',
+  'laning.stratz.title': 'Тайминги линии · STRATZ',
+  'laning.stratz.netWorth': 'Общая ценность на {minute}:00',
+  'laning.openDotaMissing': 'OpenDota не предоставила данных о ранней игре.',
+  'itemTimings.stratzSource': 'Покупки из STRATZ. Для этого журнала нет сопоставимой выборки таймингов.',
   'laning.empty': 'Выберите участника, чтобы увидеть данные стадии линии.',
   'laning.unavailable':
     'Детальные данные ранней стадии для этого матча недоступны: OpenDota не вернула поминутные ряды и журналы событий (реплей не обработан). Отсутствующие значения не подменяются нулями.',
@@ -680,7 +686,7 @@ export const ru = {
     'Снимок анализа отсутствует: запись отчёта не завершена (payload не записан).',
 
   // --- Task 16: нормативы первых 15 минут ---
-  'bench.title': 'Нормативы за первые 15 минут ({interval})',
+  'bench.title': 'Сравнение таймингов линии ({interval})',
   'bench.metric.lastHits': 'LH к 15:00',
   'bench.metric.gold': 'Золото к 15:00',
   'bench.metric.xp': 'Опыт к 15:00',
@@ -696,13 +702,13 @@ export const ru = {
   'bench.role.jungle': 'лес',
   'bench.role.unknown': 'линия не определена',
   'bench.status.missingRole':
-    'Линия игрока не определена — сравнение с нормативами не выполняется.',
-  'bench.status.missingOpenDotaRole':
-    'Для сравнения с нормативами нужен класс линии по OpenDota.',
+    'Линия игрока не определена. Сравнение таймингов недоступно.',
+  'bench.status.incompatibleLane':
+    'Для выбранной линии нет подтверждённого класса OpenDota. Сравнение таймингов недоступно.',
   'bench.status.missingPatch':
-    'Патч матча не подтверждён — сравнение с нормативами недоступно.',
+    'Патч матча не подтверждён. Сравнение таймингов недоступно.',
   'bench.status.patchMismatch':
-    'Для версии этого матча нет сопоставимого набора нормативов. Загруженный набор относится к патчу {patch}.',
+    'Для версии этого матча нет сопоставимой выборки таймингов. Доступная выборка относится к патчу {patch}.',
   'bench.status.intervalMismatch':
     'Отчёт построен за интервал {actual}, а нормативы — за {expected} минут: сравнение не выполняется.',
   'bench.status.noBenchmark':
@@ -954,7 +960,7 @@ export const ru = {
 
   // --- Task 18: тайминги покупок предметов ---
 
-  'itemTimings.title': 'Анализ покупки предметов',
+  'itemTimings.title': 'Тайминги предметов',
   'itemTimings.lead':
     'Таймлайн подтверждённых покупок выбранного игрока. Время — момент события из журнала OpenDota, а не момент завершения сборки предмета.',
   'itemTimings.noLog': 'Журнал покупок недоступен: показать тайминги нельзя.',
@@ -986,7 +992,7 @@ export const ru = {
   'itemTimings.col.timing': 'тайминг',
   'itemTimings.insufficientSample':
     'Выборка {count} наблюдений меньше порога {min}: класс тайминга не присваивается, шкала не строится.',
-  'itemTimings.rowNoBenchmark': 'Нет норматива для этого героя, линии и патча.',
+  'itemTimings.rowNoBenchmark': 'Недостаточно данных для оценки тайминга этого героя, линии и патча.',
   'itemTimings.repeatNoCompare': 'Повторная покупка: сравнение относится только к первой.',
   'itemTimings.scale.aria':
     'Шкала тайминга: покупка {actual}; медиана {median}; типичный диапазон {p25}–{p75}; выборка {count} наблюдений; {position}.',
@@ -1082,6 +1088,11 @@ export const ru = {
   'profile.distribution.modesUnavailable': 'Разбивка по режимам недоступна',
   'profile.distribution.modesEmpty': 'Нет учтённых матчей',
   'profile.distribution.positions': 'Роли в последних матчах',
+  'profile.positionsState.loading': 'Загружаем позиции STRATZ…',
+  'profile.positionsState.unavailable': 'STRATZ не предоставил подтверждённых позиций.',
+  'profile.positionsState.network': 'Не удалось получить позиции от STRATZ.',
+  'profile.positionsState.invalid': 'STRATZ вернул некорректные данные о позициях.',
+  'profile.positionsState.rate_limited': 'Превышен лимит запросов к STRATZ.',
   'profile.distribution.positionsUnavailable': 'Нет матчей для разбивки по ролям',
   'profile.distribution.positionsScope': 'Подтверждённые позиции STRATZ · {count} из {total} матчей',
   'profile.mode.unknown': 'Неизвестный режим',

@@ -1,12 +1,14 @@
 import {
   isLaneHeroId, isProviderOutcome, isStratzMatchId, laneAccountId, matchSlotTeam,
   providerOutcomes, stratzAssessment, stratzLanes,
-  type LaneTeam, type OutcomeDetail, type StratzLane, type StratzLaneOutcome, type StratzLaneResult, type StratzPlayerLane,
+  type LaneTeam, type OutcomeDetail, type StratzLane, type StratzLaneOutcome, type StratzLaneResult, type StratzPlayerIdentity,
 } from './stratzLaneContract.ts'
+import { normalizeStratzAnalytics, stratzRecord as isRecord } from './stratzMatchAnalytics.ts'
 
 const STRATZ_URL = 'https://api.stratz.com/graphql'
 const TIMEOUT_MS = 5_000
-const MAX_RESPONSE_BYTES = 16_384
+const MAX_OUTCOME_BYTES = 16 * 1024
+const MAX_ANALYTICS_BYTES = 128 * 1024
 
 const laneOutcomesQuery = (includePlayers: boolean) => `query LaneOutcomes($matchId: Long!) {
   match(id: $matchId) {
@@ -26,6 +28,15 @@ const laneOutcomesQuery = (includePlayers: boolean) => `query LaneOutcomes($matc
       steamAccountId
       steamAccount { isAnonymous isStratzPublic }
       lane
+      position
+      stats {
+        lastHitsPerMinute
+        experiencePerMinute
+        networthPerMinute
+        killEvents { time }
+        deathEvents { time }
+        itemPurchases { time itemId }
+      }
     }` : ''}
   }
 }`
@@ -59,10 +70,6 @@ export type StratzResult = ResponseMetadata & (
   | ({ ok: true } & StratzLaneResult)
 )
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function statusCode(status: number): FailureCode {
   switch (status) {
     case 400: return 'bad_request'
@@ -83,7 +90,7 @@ function readRetryAfter(value: string | null): number | undefined {
   return Number.isFinite(date) ? Math.max(0, Math.ceil((date - Date.now()) / 1000)) : undefined
 }
 
-async function readJson(response: Response, controller: AbortController): Promise<
+async function readJson(response: Response, controller: AbortController, maxBytes: number): Promise<
   { ok: true; value: unknown } | { ok: false; code: 'invalid_json' | 'response_too_large' }
 > {
   if (!response.body) return { ok: false, code: 'invalid_json' }
@@ -96,7 +103,7 @@ async function readJson(response: Response, controller: AbortController): Promis
       const { done, value } = await reader.read()
       if (done) break
       bytes += value.byteLength
-      if (bytes > MAX_RESPONSE_BYTES) {
+      if (bytes > maxBytes) {
         controller.abort()
         return { ok: false, code: 'response_too_large' }
       }
@@ -124,7 +131,7 @@ function normalizeOutcome(raw: unknown, parsed: boolean): OutcomeDetail {
   }
 }
 
-function normalizePlayerLanes(raw: unknown, matchId: string): StratzPlayerLane[] {
+function normalizePlayers(raw: unknown, matchId: string) {
   if (!Array.isArray(raw) || raw.length > 10) return []
   const rows = raw.filter(isRecord)
   return rows.flatMap(row => {
@@ -134,13 +141,15 @@ function normalizePlayerLanes(raw: unknown, matchId: string): StratzPlayerLane[]
     if (
       typeof playerSlot !== 'number' || team === null || isRadiant !== (team === 'radiant') ||
       (playerMatchId !== matchId && playerMatchId !== Number(matchId)) || !isLaneHeroId(heroId) ||
-      typeof lane !== 'string' || !Object.prototype.hasOwnProperty.call(playerLanes[team], lane) ||
       rows.filter(other => other.playerSlot === playerSlot).length !== 1
     ) return []
     const accountId = laneAccountId(steamAccountId)
     if (accountId === null && steamAccountId != null && steamAccountId !== 0 && steamAccountId !== 0xffffffff) return []
     const publicAccount = isRecord(steamAccount) && steamAccount.isAnonymous === false && steamAccount.isStratzPublic === true
-    return [{ slot: playerSlot, team, heroId, lane: playerLanes[team][lane], accountId: publicAccount ? accountId : null }]
+    const identity: StratzPlayerIdentity = { slot: playerSlot, team, heroId, accountId: publicAccount ? accountId : null }
+    const physicalLane = typeof lane === 'string' && Object.prototype.hasOwnProperty.call(playerLanes[team], lane)
+      ? playerLanes[team][lane] : null
+    return [{ identity, physicalLane, row }]
   })
 }
 
@@ -197,7 +206,7 @@ export async function fetchStratzMatchLaneOutcomes(
       controller.abort()
       return { ...metadata(), ok: false, code: 'invalid_json' }
     }
-    const json = await readJson(response, controller)
+    const json = await readJson(response, controller, includePlayers ? MAX_ANALYTICS_BYTES : MAX_OUTCOME_BYTES)
     if (!json.ok) return { ...metadata(), ok: false, code: json.code }
     const payload = json.value
     if (!isRecord(payload)) return { ...metadata(), ok: false, code: 'invalid_response' }
@@ -238,10 +247,14 @@ export async function fetchStratzMatchLaneOutcomes(
         assessedAtSeconds: outcome.state === 'unavailable' ? null : seconds,
       }
     })
+    const players = includePlayers && parsed ? normalizePlayers(match.players, matchId) : []
     return {
       ...metadata(), ok: true, matchId, source: 'stratz', status: parsed ? 'parsed' : 'unparsed',
       gameMode, durationSeconds: duration ?? null, didRadiantWin: radiantWin ?? null, timing, lanes,
-      ...(includePlayers && { playerLanes: parsed ? normalizePlayerLanes(match.players, matchId) : [] }),
+      ...(includePlayers && {
+        playerLanes: players.flatMap(({ identity, physicalLane }) => physicalLane ? [{ ...identity, lane: physicalLane }] : []),
+        playerAnalytics: players.map(({ identity, row }) => normalizeStratzAnalytics(identity, row, duration ?? null)),
+      }),
     }
   } catch {
     return { ...metadata(), ok: false, code: controller.signal.aborted ? 'timeout' : 'network_error' }

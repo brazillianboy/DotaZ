@@ -4,14 +4,16 @@ import { heroName } from '../lib/heroes'
 import { inventoryItem } from '../lib/inventory'
 import { buildItemTimeline } from '../lib/itemTimeline'
 import { purchaseClockText } from '../lib/items'
-import type { NormalizedPlayer } from '../types/match'
+import { resolvePlayerAnalytics, type LaneOutcomesState } from '../lib/laneOutcomes'
+import { stratzPurchaseLog } from '../lib/stratzPurchases'
+import type { NormalizedMatch } from '../types/match'
 import HeroAvatar from './HeroAvatar'
 
-function PurchaseIcon({ name, url, seconds, label }: { name: string; url: string; seconds?: number; label: string }) {
+function PurchaseIcon({ name, url, seconds, label }: { name: string; url: string | null; seconds?: number; label: string }) {
   const [failed, setFailed] = useState(false)
   return (
     <li className="match-purchase__item" tabIndex={0}>
-      {failed ? <span className="match-purchase__fallback" aria-hidden="true">{name.slice(0, 2)}</span> :
+      {failed || url === null ? <span className="match-purchase__fallback" aria-hidden="true">{name.startsWith('#') ? name : name.slice(0, 2)}</span> :
         <img src={url} alt="" width={44} height={32} loading="lazy" onError={() => setFailed(true)} />}
       {seconds !== undefined && <time aria-hidden="true">{purchaseClockText(seconds)}</time>}
       <span className="match-purchase__tip">{label}</span>
@@ -19,24 +21,29 @@ function PurchaseIcon({ name, url, seconds, label }: { name: string; url: string
   )
 }
 
-export default function MatchPurchaseTimeline({ players, selectedSlot, onSelect }: {
-  players: NormalizedPlayer[]
+export default function MatchPurchaseTimeline({ match, matchId, laneOutcomes, selectedSlot, onSelect }: {
+  match: NormalizedMatch
+  matchId: string
+  laneOutcomes: LaneOutcomesState
   selectedSlot: number | null
   onSelect: (slot: number) => void
 }) {
   const { t } = useI18n()
-  const rows = useMemo(() => [...players].sort((a, b) => a.player_slot - b.player_slot).map(player => ({
-    player,
-    timeline: buildItemTimeline(player.purchaseLog),
-    neutral: inventoryItem(player.neutral_item_id),
-  })), [players])
+  const rows = useMemo(() => [...match.players].sort((a, b) => a.player_slot - b.player_slot).map(player => {
+    const supplemental = player.purchaseLog === null
+      ? stratzPurchaseLog(resolvePlayerAnalytics(match, matchId, player, laneOutcomes)) : null
+    return {
+      player, timeline: buildItemTimeline(player.purchaseLog ?? supplemental),
+      neutral: inventoryItem(player.neutral_item_id), source: supplemental === null ? 'opendota' : 'stratz',
+    }
+  }), [match, matchId, laneOutcomes])
 
   return (
     <section className="panel match-purchases" aria-labelledby="match-purchases-title">
       <h2 className="match-section__title" id="match-purchases-title">{t('match.purchases.title')}</h2>
       {rows.length === 0 && <p role="status">{t('team.noPlayers')}</p>}
       <ul className="match-purchases__rows">
-        {rows.map(({ player, timeline, neutral }) => {
+        {rows.map(({ player, timeline, neutral, source }) => {
           const hero = heroName(player.hero_id) ?? t('team.heroUnknown', { id: player.hero_id ?? '—' })
           return (
             <li className="match-purchase" key={player.player_slot}>
@@ -45,11 +52,12 @@ export default function MatchPurchaseTimeline({ players, selectedSlot, onSelect 
                 {player.hero_id !== null && <HeroAvatar heroId={player.hero_id} />}
                 <span><strong>{hero}</strong><small>{player.player_name ?? t('team.unknownPlayer')}</small></span>
               </button>
-              <div className="match-purchase__events">
+              <div className="match-purchase__events" data-source={source}>
+                {source === 'stratz' && <small>STRATZ</small>}
                 {timeline.status === 'ready' ? (
                   <ul className="match-purchase__items">
                     {timeline.entries.map(item => (
-                      <PurchaseIcon key={item.key + '-' + item.occurrence} name={item.name} url={item.iconUrl}
+                      <PurchaseIcon key={item.key + '-' + item.occurrence} name={item.name} url={item.key.startsWith('#') ? null : item.iconUrl}
                         seconds={item.timeSeconds} label={item.name + ' · ' + purchaseClockText(item.timeSeconds)} />
                     ))}
                   </ul>

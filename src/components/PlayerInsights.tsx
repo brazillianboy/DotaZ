@@ -25,7 +25,7 @@ interface PlayerInsightsProps {
 export default function PlayerInsights({ player, lane, patch, snapshot }: PlayerInsightsProps) {
   const { t } = useI18n()
 
-  const insights = buildPlayerInsights({ player, patchId: patch, benchmark: snapshot })
+  const insights = buildPlayerInsights({ player, lane, patchId: patch, benchmark: snapshot })
 
   const renderFinding = (finding: PlayerInsight) => {
     const small = finding.params.small === 1

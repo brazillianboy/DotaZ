@@ -124,6 +124,17 @@ describe('LaneReport — полные данные', () => {
 })
 
 describe('LaneReport — отсутствующие и частичные данные', () => {
+  it('показывает факты STRATZ с отдельной подписью источника при отсутствии данных OpenDota', () => {
+    const html = renderToStaticMarkup(<LaneReport player={playerFrom({ player_slot: 0, hero_id: 6 })}
+      stratz={{ slot: 0, team: 'radiant', heroId: 6, accountId: null, position: 3,
+        samples: [{ minute: 10, lastHits: 50, xp: null, netWorth: 3951 }],
+        kills: [570], deaths: null, purchases: null }} />)
+    expect(html).toContain('Тайминги линии · STRATZ')
+    expect(html).toContain('Офлейнер · поз. 3')
+    expect(html).toContain('Общая ценность на 10:00')
+    expect(html).toContain('3951')
+    expect(html).not.toContain('Заработанное золото')
+  })
   it('без расширенных полей сообщает о недоступности детальных данных', () => {
     const html = renderToStaticMarkup(
       <LaneReport player={playerFrom({ player_slot: 0, kills: 5, last_hits: 200 })} />,

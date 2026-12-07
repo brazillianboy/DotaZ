@@ -90,6 +90,14 @@ describe('parseItemTimingSnapshot', () => {
 })
 
 describe('selectItemTiming', () => {
+  it('requires an exact version for lettered snapshots', () => {
+    const data = snapshot({ patch: '7.42a', patch_id: 61 })
+    const query = { heroId: 6, laneRole: 1, patchId: 61, itemKey: 'blink' }
+    expect(parseItemTimingSnapshot(data).ok).toBe(true)
+    expect(selectItemTiming(data, query).status).toBe('patch-mismatch')
+    expect(selectItemTiming(data, { ...query, patchVersion: '7.42' }).status).toBe('patch-mismatch')
+    expect(selectItemTiming(data, { ...query, patchVersion: '7.42a' }).status).toBe('ready')
+  })
   const base = { heroId: 6, laneRole: 1, patchId: 60, itemKey: 'blink' }
 
   it('находит норматив для героя, линии, патча и предмета', () => {

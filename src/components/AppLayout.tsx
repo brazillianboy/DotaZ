@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
 
 import AppHeader from './AppHeader'
@@ -24,7 +24,9 @@ export default function AppLayout() {
       </a>
       <AppHeader />
       <main id="main" className="app-main">
-        <Outlet />
+        <Suspense fallback={<p className="container" role="status">{t('common.loading')}</p>}>
+          <Outlet />
+        </Suspense>
       </main>
       <footer className={isHome ? 'site-footer site-footer--home' : 'site-footer'}>
         <div className="container site-footer__inner">

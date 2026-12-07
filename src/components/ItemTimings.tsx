@@ -1,6 +1,8 @@
 import { useI18n } from '../i18n/I18nContext'
 import { openDotaLaneRoleText, playerLaneText } from '../i18n/viewLabels'
-import type { PlayerLane } from '../lib/laneOutcomes'
+import { comparisonLaneRole, type PlayerLane } from '../lib/laneOutcomes'
+import type { StratzPlayerAnalytics } from '../../supabase/functions/_shared/stratzLaneContract'
+import { stratzPurchaseLog } from '../lib/stratzPurchases'
 import { heroName } from '../lib/heroes'
 import { purchaseClockText } from '../lib/items'
 import { buildItemTimeline, type TimelineEntry } from '../lib/itemTimeline'
@@ -18,6 +20,7 @@ import type { NormalizedPlayer } from '../types/match'
 interface ItemTimingsProps {
   player: NormalizedPlayer | null
   lane?: PlayerLane
+  stratz?: StratzPlayerAnalytics | null
   /** Числовой id патча матча: сравнение строго в пределах патча. */
   patch: number | null
   /** Нормативы таймингов Task 18; `null` — сравнение недоступно. */
@@ -51,20 +54,21 @@ function isClassified(value: ItemTimingClass): boolean {
  * шкала выводятся только при выборке не меньше порога (100 наблюдений). Медиана
  * не является «оптимальным» временем, поздняя покупка не объявляется ошибкой.
  */
-export default function ItemTimings({ player, lane, patch, snapshot }: ItemTimingsProps) {
+export default function ItemTimings({ player, lane, stratz, patch, snapshot }: ItemTimingsProps) {
   const { t } = useI18n()
 
-  const timeline = buildItemTimeline(player?.purchaseLog ?? null)
+  const stratzLog = player?.purchaseLog == null ? stratzPurchaseLog(stratz) : null
+  const timeline = buildItemTimeline(player?.purchaseLog ?? stratzLog)
 
   const classifyMin = effectiveClassifyThreshold(
     snapshot?.thresholds ?? DEFAULT_ITEM_TIMING_THRESHOLDS,
   )
 
   const comparisons: Map<string, ItemTimingComparison> =
-    snapshot !== null && player !== null
+    snapshot !== null && player !== null && stratzLog === null
       ? compareItemTimings(timeline.entries, snapshot, {
           heroId: player.hero_id,
-          laneRole: player.lane_role,
+          laneRole: comparisonLaneRole(player, lane),
           patchId: patch,
         })
       : new Map()
@@ -85,7 +89,7 @@ export default function ItemTimings({ player, lane, patch, snapshot }: ItemTimin
 
   /** Пояснение под строкой: почему сравнение недоступно (если недоступно). */
   const rowNote = (entry: TimelineEntry, comparison?: ItemTimingComparison): string | null => {
-    if (snapshot === null) {
+    if (snapshot === null || stratzLog !== null) {
       return null
     }
     if (entry.occurrence > 1) {
@@ -139,14 +143,14 @@ export default function ItemTimings({ player, lane, patch, snapshot }: ItemTimin
       >
         <div className="item-timeline__main">
           <div className="item-timeline__identity">
-            <img
+            {!entry.key.startsWith('#') && <img
               className="item-timeline__icon"
               src={entry.iconUrl}
               alt=""
               width={24}
               height={24}
               loading="lazy"
-            />
+            />}
             <span className="item-timeline__name">{entry.name}</span>
             {entry.occurrence > 1 && (
               <span className="badge">{t('itemTimings.repeat', { count: entry.occurrence })}</span>
@@ -255,6 +259,7 @@ export default function ItemTimings({ player, lane, patch, snapshot }: ItemTimin
 
       {subject !== null && <p className="lane-report__subject" data-source={lane?.source ?? undefined}>{subject}</p>}
       <p className="stub__hint">{t('itemTimings.lead')}</p>
+      {stratzLog !== null && <p className="stub__hint" data-source="stratz">{t('itemTimings.stratzSource')}</p>}
 
       {timeline.status === 'no-log' ? (
         <p className="auth-alert auth-alert--error" role="status">
@@ -266,7 +271,7 @@ export default function ItemTimings({ player, lane, patch, snapshot }: ItemTimin
         <>
           <ul className="item-timeline">{timeline.entries.map(renderEntry)}</ul>
 
-          {snapshot === null ? (
+          {stratzLog !== null ? null : snapshot === null ? (
             <p className="stub__hint" role="status">
               {t('itemTimings.noBenchmarks')}
             </p>

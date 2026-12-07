@@ -1,13 +1,32 @@
 export const stratzLanes = ['top', 'middle', 'bottom'] as const
 export type StratzLane = typeof stratzLanes[number]
 export type LaneTeam = 'radiant' | 'dire'
+export const STRATZ_LANE_CONTRACT_VERSION = 2
 
-export interface StratzPlayerLane {
+export interface StratzPlayerIdentity {
   slot: number
   team: LaneTeam
   heroId: number
-  lane: StratzLane
   accountId: number | null
+}
+
+export interface StratzPlayerLane extends StratzPlayerIdentity {
+  lane: StratzLane
+}
+
+export interface StratzEarlySample {
+  minute: 10 | 15
+  lastHits: number | null
+  xp: number | null
+  netWorth: number | null
+}
+
+export interface StratzPlayerAnalytics extends StratzPlayerIdentity {
+  position: 1 | 2 | 3 | 4 | 5 | null
+  samples: StratzEarlySample[]
+  kills: number[] | null
+  deaths: number[] | null
+  purchases: { time: number; itemId: number }[] | null
 }
 
 export function matchSlotTeam(slot: unknown): LaneTeam | null {
@@ -54,6 +73,7 @@ export type StratzLaneOutcome = OutcomeDetail & {
 }
 
 export interface StratzLaneResult {
+  contractVersion?: typeof STRATZ_LANE_CONTRACT_VERSION
   matchId: string
   source: 'stratz'
   status: 'parsed' | 'unparsed'
@@ -63,6 +83,7 @@ export interface StratzLaneResult {
   timing: 'standard' | 'turbo' | 'unsupported_mode'
   lanes: StratzLaneOutcome[]
   playerLanes?: StratzPlayerLane[]
+  playerAnalytics?: StratzPlayerAnalytics[]
 }
 
 export function isStratzMatchId(value: unknown): value is string {

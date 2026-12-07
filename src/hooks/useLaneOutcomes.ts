@@ -41,7 +41,8 @@ function load(key: string, matchId: string, token: string): Promise<LaneOutcomes
     }
     const parsed = parseLaneOutcomes(data, matchId)
     if (!parsed) return { status: 'error' }
-    ttl = parsed.lanes.every(lane => lane.state !== 'unavailable') ? 5 * 60_000 : 30_000
+    const complete = parsed.playerLanes?.length === 10 && parsed.lanes.every(lane => lane.state !== 'unavailable')
+    ttl = complete ? 5 * 60_000 : 30_000
     return { status: 'ready', data: parsed }
   })().catch((): LaneOutcomesState => ({ status: 'error' })).then(state => {
     if (ttl > 0) {

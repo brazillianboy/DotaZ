@@ -64,7 +64,7 @@ function makePlayer(laneRole: number | null = 1): NormalizedPlayer {
     account_id: null,
     inventory_ids: null,
     neutral_item_id: null,
-    lane: 3,
+    lane: 1,
     lane_role: laneRole,
     ability_upgrades: null,
     purchaseLog: null,
@@ -119,8 +119,8 @@ describe('LaningBenchmarks — отображение', () => {
 
   it('при чужом патче не показывает числа норматива', () => {
     const html = render('ru', { player: makePlayer(), patch: 61, snapshot: makeSnapshot() })
-    expect(html).toContain('Для версии этого матча нет сопоставимого набора нормативов.')
-    expect(html).toContain('Загруженный набор относится к патчу 7.41.')
+    expect(html).toContain('Для версии этого матча нет сопоставимой выборки таймингов.')
+    expect(html).toContain('Доступная выборка относится к патчу 7.41.')
     expect(html).not.toContain('Медиана')
   })
 
@@ -141,7 +141,7 @@ describe('LaningBenchmarks — отображение', () => {
       lane: { lane: 'top', source: 'stratz' },
     })
     expect(html).toMatch(/data-source="stratz">[^<]*Верхняя линия/)
-    expect(html).toContain('Для сравнения с нормативами нужен класс линии по OpenDota.')
+    expect(html).toContain('Для выбранной линии нет подтверждённого класса OpenDota.')
     expect(html).not.toContain('Медиана')
   })
 
@@ -232,7 +232,7 @@ describe('LaningBenchmarks — контейнер горизонтальной �
   it('при чужом патче таблица не рендерится и обёртки нет', () => {
     const html = render('ru', { player: makePlayer(), patch: 59, snapshot: makeSnapshot() })
     expect(html).not.toContain('class="table-scroll"')
-    expect(html).toContain('Для версии этого матча нет сопоставимого набора нормативов.')
+    expect(html).toContain('Для версии этого матча нет сопоставимой выборки таймингов.')
   })
 })
 

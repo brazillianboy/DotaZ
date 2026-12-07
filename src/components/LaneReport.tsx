@@ -4,10 +4,45 @@ import type { NormalizedPlayer } from '../types/match'
 import type { PlayerLane } from '../lib/laneOutcomes'
 import { useI18n } from '../i18n/I18nContext'
 import { durationText, laneEfficiencyText, playerLaneText, playerText, statText } from '../i18n/viewLabels'
+import type { StratzPlayerAnalytics } from '../../supabase/functions/_shared/stratzLaneContract'
+import { POSITION_LABELS } from '../lib/playerTrends'
 
 interface LaneReportProps {
   player: NormalizedPlayer | null
   lane?: PlayerLane
+  stratz?: StratzPlayerAnalytics | null
+}
+
+function StratzEarlyFacts({ analytics }: { analytics: StratzPlayerAnalytics }) {
+  const { t } = useI18n()
+  return (
+    <div data-source="stratz">
+      <h3 className="lane-purchases__title">{t('laning.stratz.title')}</h3>
+      {analytics.position !== null && <p>{t(`profile.trends.position.${POSITION_LABELS[analytics.position]}`)}</p>}
+      {analytics.samples.map(({ minute, lastHits, xp, netWorth }) => (
+        <dl className="match-facts match-facts--grid" key={minute}>
+          <div className="match-facts__item">
+            <dt>{t('laning.lastHits', { minute: laningIntervalEndLabel(minute) })}</dt><dd>{statText(t, lastHits)}</dd>
+          </div>
+          <div className="match-facts__item">
+            <dt>{t('laning.xp', { minute: laningIntervalEndLabel(minute) })}</dt><dd>{statText(t, xp)}</dd>
+          </div>
+          <div className="match-facts__item">
+            <dt>{t('laning.stratz.netWorth', { minute })}</dt><dd>{statText(t, netWorth)}</dd>
+          </div>
+        </dl>
+      ))}
+      <dl className="match-facts match-facts--grid">
+        {([['kills', analytics.kills], ['deaths', analytics.deaths]] as const).map(([kind, times]) => (
+          <div className="match-facts__item" key={kind}>
+            <dt>{t(`laning.${kind}`, { interval: LANING_INTERVAL_LABEL })}</dt>
+            <dd>{times === null ? t('common.noData') : times.length === 0 ? '0'
+              : times.map(time => durationText(t, time)).join(', ')}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  )
 }
 
 /**
@@ -29,7 +64,7 @@ interface LaneReportProps {
  * одного предмета сохраняются как отдельные события. Сырой журнал в нормализованных
  * данных не изменяется.
  */
-export default function LaneReport({ player, lane }: LaneReportProps) {
+export default function LaneReport({ player, lane, stratz }: LaneReportProps) {
   const { t, locale } = useI18n()
 
   if (player === null) {
@@ -44,6 +79,8 @@ export default function LaneReport({ player, lane }: LaneReportProps) {
   }
 
   const laning = player.laning
+  const supplemental = stratz && (stratz.position !== null || stratz.kills !== null || stratz.deaths !== null ||
+    stratz.samples.some(sample => sample.lastHits !== null || sample.xp !== null || sample.netWorth !== null)) ? stratz : null
   const interval = laning.interval.label
   const endLabel = laningIntervalEndLabel(laning.interval.minutes)
   // Политика ранней стадии 00:00–15:00: подробный список событий интервала.
@@ -68,10 +105,11 @@ export default function LaneReport({ player, lane }: LaneReportProps) {
 
       {!hasLaningFacts(laning) ? (
         <p className="auth-alert auth-alert--error" role="status">
-          {t('laning.unavailable')}
+          {t(supplemental ? 'laning.openDotaMissing' : 'laning.unavailable')}
         </p>
       ) : (
         <>
+          {supplemental && <h3 className="lane-purchases__title">OpenDota</h3>}
           <dl className="match-facts match-facts--grid">
             <div className="match-facts__item">
               <dt>{t('laning.lastHits', { minute: endLabel })}</dt>
@@ -130,6 +168,7 @@ export default function LaneReport({ player, lane }: LaneReportProps) {
           </div>
         </>
       )}
+      {supplemental && <StratzEarlyFacts analytics={supplemental} />}
 
     </section>
   )

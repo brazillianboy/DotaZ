@@ -82,6 +82,8 @@ export const en: Record<TranslationKey, string> = {
   'matchFeed.publicHint': 'A sample of public matches from OpenDota. Some rosters may be incomplete.',
   'matchFeed.esportsHint': 'Tournament matches from OpenDota.',
   'matchFeed.error': 'Could not load matches.',
+  'matchFeed.invalid': 'The provider returned an invalid match list. Please try again.',
+  'site.title': 'DotaZ — Dota 2 Match Analysis',
   'matchFeed.rateLimit': 'OpenDota is rate limiting requests. Try again later.',
   'matchFeed.empty': 'There are no available matches in this sample.',
   'matchFeed.winner': 'Winner: {team}',
@@ -286,6 +288,10 @@ export const en: Record<TranslationKey, string> = {
 
   // --- Ранняя стадия 00:00–15:00 ---
   'laning.title': 'Laning stage — {interval}',
+  'laning.stratz.title': 'Lane timings · STRATZ',
+  'laning.stratz.netWorth': 'Net worth at {minute}:00',
+  'laning.openDotaMissing': 'OpenDota did not provide early-game data.',
+  'itemTimings.stratzSource': 'Purchases from STRATZ. No compatible timing dataset is available for this log.',
   'laning.empty': 'Select a participant to see the laning stage data.',
   'laning.unavailable':
     'Detailed early-stage data is unavailable for this match: OpenDota did not return minute series and event logs (the replay was not parsed). Missing values are never replaced with zeros.',
@@ -681,7 +687,7 @@ export const en: Record<TranslationKey, string> = {
   'bench.role.unknown': 'lane not determined',
   'bench.status.missingRole':
     'The player lane is not determined, so no benchmark comparison is performed.',
-  'bench.status.missingOpenDotaRole': 'Benchmark comparison requires a lane category from OpenDota.',
+  'bench.status.incompatibleLane': 'Timing comparison needs a confirmed OpenDota category for the selected lane.',
   'bench.status.missingPatch': 'The match patch is not confirmed: benchmarks are unavailable.',
   'bench.status.patchMismatch':
     'No compatible benchmarks are available for this match version. The loaded dataset is for patch {patch}.',
@@ -1059,6 +1065,11 @@ export const en: Record<TranslationKey, string> = {
   'profile.distribution.modesUnavailable': 'Mode breakdown unavailable',
   'profile.distribution.modesEmpty': 'No tracked matches',
   'profile.distribution.positions': 'Roles in recent matches',
+  'profile.positionsState.loading': 'Loading STRATZ positions…',
+  'profile.positionsState.unavailable': 'STRATZ did not provide verified positions.',
+  'profile.positionsState.network': 'Could not load positions from STRATZ.',
+  'profile.positionsState.invalid': 'STRATZ returned invalid position data.',
+  'profile.positionsState.rate_limited': 'STRATZ rate limit reached.',
   'profile.distribution.positionsUnavailable': 'No matches available for a role breakdown',
   'profile.distribution.positionsScope': 'Positions verified by STRATZ · {count} of {total} matches',
   'profile.mode.unknown': 'Unknown mode',

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { StratzLaneResult } from '../../supabase/functions/_shared/stratzLaneContract'
-import { laneOutcomesNotFound, laneParticipants, parseLaneOutcomes, resolvePlayerLane,
+import { comparisonLaneRole, laneOutcomesNotFound, laneParticipants, parseLaneOutcomes, resolvePlayerAnalytics, resolvePlayerLane,
   sameLaneOutcomesMatch, type LaneOutcomesState } from './laneOutcomes'
 import { normalizeMatch } from './normalizeMatch'
 
@@ -29,6 +29,13 @@ describe('Overview lane data integrity', () => {
     expect(parseLaneOutcomes({ ...payload, lanes: [...payload.lanes.slice(0, 2), { ...payload.lanes[2], winner: 'radiant' }] }, matchId)).toBeNull()
     expect(parseLaneOutcomes({ ...payload, lanes: [payload.lanes[0], payload.lanes[0], payload.lanes[2]] }, matchId)).toBeNull()
     expect(parseLaneOutcomes({ ...payload, status: 'unparsed' }, matchId)).toBeNull()
+  })
+
+  it('accepts a legacy response but requires a roster array from the current contract', () => {
+    expect(parseLaneOutcomes(payload, matchId)?.playerLanes).toBeUndefined()
+    expect(parseLaneOutcomes({ ...payload, contractVersion: 2, playerLanes: [], playerAnalytics: [] }, matchId)?.playerLanes).toEqual([])
+    expect(parseLaneOutcomes({ ...payload, contractVersion: 2 }, matchId)).toBeNull()
+    expect(parseLaneOutcomes({ ...payload, contractVersion: 2, playerLanes: [], playerAnalytics: {} }, matchId)).toBeNull()
   })
 
   it('compares duration, team orientation and documented mode codes when present', () => {
@@ -105,6 +112,29 @@ describe('Physical player lane identity', () => {
     expect(resolve(2, result)).toEqual({ lane: 'bottom', source: 'stratz' })
     expect(roster.players[0]).toMatchObject({ lane: 1, lane_role: 1, account_id: 100 })
     expect(roster.players[2]).toMatchObject({ lane: null, lane_role: null, account_id: null })
+  })
+
+  it('does not compare against an OpenDota bucket for a different displayed lane', () => {
+    const player = roster.players[0]
+    expect(comparisonLaneRole(player, resolve(0, state(playerLanes)))).toBeNull()
+    expect(comparisonLaneRole(player, resolve(0, { status: 'guest' }))).toBe(1)
+    expect(comparisonLaneRole({ ...player, lane: 3 })).toBeNull()
+  })
+
+  it('accepts telemetry only for the matching participant and never derives a position from a lane', () => {
+    const analytics = { ...playerLanes[0], position: 5, samples: [
+      { minute: 10, lastHits: 0, xp: null, netWorth: 100 },
+    ], kills: [], deaths: null, purchases: null }
+    const result = parseLaneOutcomes({ ...payload, playerLanes, playerAnalytics: [analytics] }, matchId)!
+    const ready = { status: 'ready', data: result } as const
+    expect(resolvePlayerAnalytics(roster, matchId, roster.players[0], ready)).toMatchObject({
+      position: 5, kills: [], deaths: null, samples: [
+        { minute: 10, lastHits: 0, xp: null, netWorth: 100 },
+        { minute: 15, lastHits: null, xp: null, netWorth: null },
+      ],
+    })
+    expect(resolvePlayerAnalytics(roster, matchId, roster.players[1], ready)).toBeNull()
+    expect(resolvePlayerAnalytics(roster, matchId, roster.players[0], state(playerLanes))).toBeNull()
   })
 
   it.each([

@@ -97,9 +97,19 @@ function rowFor(html: string, itemKey: string): string {
 }
 
 describe('ItemTimings — состояния и локализация', () => {
+  it('shows sourced STRATZ purchases without applying OpenDota comparisons', () => {
+    const html = render('ru', { player: player(null), patch: 60, snapshot: snapshot(), stratz: {
+      slot: 0, heroId: 6, team: 'radiant', accountId: null, position: 1, samples: [], kills: null, deaths: null,
+      purchases: [{ time: 700, itemId: 1 }, { time: 120, itemId: 29 }],
+    } })
+    expect(html).toContain('Покупки из STRATZ')
+    expect(html).toContain('items/blink.png')
+    expect(html.indexOf('data-item-key="boots"')).toBeLessThan(html.indexOf('data-item-key="blink"'))
+    expect(html).not.toContain('Медиана')
+  })
   it('в русской локали показывает таймлайн и пояснение об отсутствии нормативов', () => {
     const html = render('ru', { player: player(LOG), patch: 60, snapshot: null })
-    expect(html).toContain('Анализ покупки предметов')
+    expect(html).toContain('Тайминги предметов')
     expect(html).toContain('Blink Dagger')
     expect(html).toContain('куплено 11:40')
     expect(html).toContain('Сравнение с нормативами таймингов недоступно')
@@ -150,7 +160,7 @@ describe('ItemTimings — статистика справа и шкала', () =
     expect(bootsRow).not.toContain('12:30')
     expect(bootsRow).not.toContain('медиана')
     expect(bootsRow).not.toContain('item-timing-scale')
-    expect(bootsRow).toContain('Нет норматива для этого героя, линии и патча')
+    expect(bootsRow).toContain('Недостаточно данных для оценки тайминга этого героя, линии и патча')
   })
 
   it('строит шкалу с доступным текстовым описанием', () => {

@@ -1,8 +1,9 @@
 import {
   isLaneHeroId, isProviderOutcome, isStratzMatchId, laneAccountId, matchSlotTeam,
-  providerOutcomes, stratzAssessment, stratzLanes,
-  type StratzLane, type StratzLaneResult, type StratzPlayerLane,
+  providerOutcomes, STRATZ_LANE_CONTRACT_VERSION, stratzAssessment, stratzLanes,
+  type StratzLane, type StratzLaneResult, type StratzPlayerIdentity, type StratzPlayerLane,
 } from '../../supabase/functions/_shared/stratzLaneContract'
+import { validateStratzAnalytics } from '../../supabase/functions/_shared/stratzMatchAnalytics'
 import type { NormalizedMatch, NormalizedPlayer } from '../types/match'
 import { heroInfo } from './heroes'
 
@@ -70,10 +71,19 @@ export function parseLaneOutcomes(value: unknown, matchId: string): StratzLaneRe
       if (lane.state !== state || lane.winner !== winner) return null
     }
   }
+  if (value.contractVersion !== undefined && value.contractVersion !== STRATZ_LANE_CONTRACT_VERSION) return null
+  if (value.contractVersion === STRATZ_LANE_CONTRACT_VERSION &&
+    (!Array.isArray(value.playerLanes) || !Array.isArray(value.playerAnalytics))) return null
+  if (value.playerLanes !== undefined && (!Array.isArray(value.playerLanes) || value.playerLanes.length > 10)) return null
+  if (value.status === 'unparsed' && Array.isArray(value.playerLanes) && value.playerLanes.length !== 0) return null
   const result = value as unknown as StratzLaneResult
-  return value.playerLanes === undefined ? result : {
+  const playerAnalytics = value.playerAnalytics === undefined ? undefined
+    : validateStratzAnalytics(value.playerAnalytics, result.durationSeconds)
+  if (playerAnalytics === null || (result.status === 'unparsed' && playerAnalytics?.length)) return null
+  return {
     ...result,
-    playerLanes: value.status === 'parsed' ? parsePlayerLanes(value.playerLanes) : [],
+    ...(value.playerLanes !== undefined && { playerLanes: parsePlayerLanes(value.playerLanes) }),
+    ...(playerAnalytics !== undefined && { playerAnalytics }),
   }
 }
 
@@ -95,6 +105,7 @@ const laneCodes = { top: 3, middle: 2, bottom: 1 } as const
 
 function openDotaLane(player: NormalizedPlayer): StratzLane | null {
   const { lane, lane_role: role, team } = player
+  if (team === null || team !== matchSlotTeam(player.player_slot)) return null
   if (lane === 1 || lane === 2 || lane === 3) {
     const expectedRole = lane === 2 ? 2 : (lane === 1) === (team === 'radiant') ? 1 : 3
     return role === null || role === 0 || role === expectedRole ? geographicLanes[lane] : null
@@ -106,29 +117,49 @@ function openDotaLane(player: NormalizedPlayer): StratzLane | null {
   return null
 }
 
+/** Исторические выборки сгруппированы по классу OpenDota. Сверяем его с линией отчёта. */
+export function comparisonLaneRole(player: NormalizedPlayer, resolved?: PlayerLane): 1 | 2 | 3 | null {
+  const role = player.lane_role
+  if (role !== 1 && role !== 2 && role !== 3) return null
+  const lane = openDotaLane(player)
+  return lane !== null && (resolved === undefined || resolved.lane === lane) ? role : null
+}
+
+function validPlayer(match: NormalizedMatch, matchId: string, player: NormalizedPlayer): boolean {
+  const { player_slot: slot, hero_id: heroId, team } = player
+  const slots = match.players.filter(other => other.player_slot === slot)
+  return match.match_id === matchId && team !== null && team === matchSlotTeam(slot) && isLaneHeroId(heroId) &&
+    slots.length === 1 && slots[0] === player && match.players.filter(other => other.hero_id === heroId).length === 1
+}
+
+function matchedPlayer<T extends StratzPlayerIdentity>(rows: T[] | undefined, player: NormalizedPlayer): T | null {
+  const candidates = rows?.filter(row => row.slot === player.player_slot)
+  if (candidates?.length !== 1) return null
+  const [candidate] = candidates
+  const accountId = laneAccountId(player.account_id)
+  return candidate.team === player.team && candidate.heroId === player.hero_id &&
+    (accountId === null || candidate.accountId === null || candidate.accountId === accountId) ? candidate : null
+}
+
+function parsedResult(match: NormalizedMatch, matchId: string, state: LaneOutcomesState) {
+  return state.status === 'ready' && state.data.status === 'parsed' && sameLaneOutcomesMatch(state.data, match, matchId)
+    ? state.data : null
+}
+
+export function resolvePlayerAnalytics(
+  match: NormalizedMatch, matchId: string, player: NormalizedPlayer, state: LaneOutcomesState,
+) {
+  if (!validPlayer(match, matchId, player)) return null
+  return matchedPlayer(parsedResult(match, matchId, state)?.playerAnalytics, player)
+}
+
 export function resolvePlayerLane(
   match: NormalizedMatch, matchId: string, player: NormalizedPlayer, state: LaneOutcomesState,
 ): PlayerLane {
-  const { player_slot: slot, hero_id: heroId, team } = player
   const unknown = { lane: 'unknown', source: null } as const
-  const slotPlayers = match.players.filter(other => other.player_slot === slot)
-  if (
-    match.match_id !== matchId || team === null || team !== matchSlotTeam(slot) || !isLaneHeroId(heroId) ||
-    slotPlayers.length !== 1 || slotPlayers[0] !== player ||
-    match.players.filter(other => other.hero_id === heroId).length !== 1
-  ) return unknown
-
-  if (state.status === 'ready' && state.data.status === 'parsed' && sameLaneOutcomesMatch(state.data, match, matchId)) {
-    const candidates = state.data.playerLanes?.filter(candidate => candidate.slot === slot)
-    if (candidates?.length === 1) {
-      const candidate = candidates[0]
-      const accountId = laneAccountId(player.account_id)
-      if (candidate.team === team && candidate.heroId === heroId &&
-        (accountId === null || candidate.accountId === null || candidate.accountId === accountId)) {
-        return { lane: candidate.lane, source: 'stratz' }
-      }
-    }
-  }
+  if (!validPlayer(match, matchId, player)) return unknown
+  const candidate = matchedPlayer(parsedResult(match, matchId, state)?.playerLanes, player)
+  if (candidate) return { lane: candidate.lane, source: 'stratz' }
   const lane = openDotaLane(player)
   if (lane !== null) return { lane, source: 'opendota' }
   return state.status === 'loading' ? { lane: 'loading', source: null } : unknown

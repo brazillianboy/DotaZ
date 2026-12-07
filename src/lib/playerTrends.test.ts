@@ -54,9 +54,11 @@ describe('Player trends', () => {
 
   it('distinguishes a successful response without a rank from another account and validates medal codes', () => {
     expect(parseStratzProfile({ accountId: 2, rankTier: 80 }, 1)).toBeNull()
-    expect(parseStratzProfile({ accountId: 1, rankTier: null }, 1)?.rankTier).toBeNull()
-    expect(parseStratzProfile({ accountId: 1, rankTier: 79 }, 1)?.rankTier).toBeNull()
-    expect(parseStratzProfile({ accountId: 1, rankTier: 80 }, 1)?.rankTier).toBe(80)
+    expect(parseStratzProfile({ accountId: 1, rankTier: null }, 1)).toBeNull()
+    expect(parseStratzProfile({ accountId: 1, positions: [], rankTier: 79 }, 1))
+      .toMatchObject({ rankTier: null, positionsState: 'unavailable' })
+    expect(parseStratzProfile({ accountId: 1, positions: [], rankTier: 80 }, 1)?.rankTier).toBe(80)
+    expect(parseStratzProfile({ accountId: 1, positions: [{ matchId: '23', heroId: 6, position: 99 }] }, 1)).toBeNull()
   })
 
   it('counts valid matches with missing heroes and discards conflicting duplicate attributes', () => {

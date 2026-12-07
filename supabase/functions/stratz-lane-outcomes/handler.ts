@@ -1,5 +1,5 @@
 import { fetchStratzMatchLaneOutcomes } from '../_shared/stratz.ts'
-import { isStratzMatchId, type StratzLaneResult } from '../_shared/stratzLaneContract.ts'
+import { isStratzMatchId, STRATZ_LANE_CONTRACT_VERSION, type StratzLaneResult } from '../_shared/stratzLaneContract.ts'
 
 const requestHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -91,9 +91,13 @@ export function createStratzLaneOutcomesHandler({
   async function lookup(matchId: string): Promise<ResponseData> {
     const result = await fetchStratzMatchLaneOutcomes(matchId, { token, fetchImpl, includePlayers: true })
     if (result.ok) {
-      const { matchId, source, status, gameMode, durationSeconds, didRadiantWin, timing, lanes, playerLanes } = result
-      const data = { matchId, source, status, gameMode, durationSeconds, didRadiantWin, timing, lanes, playerLanes }
-      save(matchId, data, lanes.every(lane => lane.state !== 'unavailable') ? 5 * minute : 30_000)
+      const { matchId, source, status, gameMode, durationSeconds, didRadiantWin, timing, lanes, playerLanes, playerAnalytics } = result
+      const data = {
+        contractVersion: STRATZ_LANE_CONTRACT_VERSION, matchId, source, status, gameMode,
+        durationSeconds, didRadiantWin, timing, lanes, playerLanes: playerLanes ?? [], playerAnalytics: playerAnalytics ?? [],
+      } satisfies StratzLaneResult
+      const complete = data.playerLanes.length === 10 && lanes.every(lane => lane.state !== 'unavailable')
+      save(matchId, data, complete ? 5 * minute : 30_000)
       return { data, status: 200 }
     }
     if (result.code === 'match_not_found') {

@@ -1,5 +1,6 @@
 import { isLaneRole, type LaneRole } from './benchmarks'
 import type { TimelineEntry } from './itemTimeline'
+import { isPatchVersion, matchesPatchVersion } from './patchVersion'
 
 /**
  * Нормативы таймингов покупки предметов (Task 18).
@@ -167,7 +168,7 @@ export function parseItemTimingSnapshot(raw: unknown): ParseResult<ItemTimingSna
   if (typeof method_version !== 'string' || method_version.length === 0) {
     return { ok: false }
   }
-  if (typeof patch !== 'string' || !/^\d+\.\d+$/.test(patch)) {
+  if (!isPatchVersion(patch)) {
     return { ok: false }
   }
   if (typeof generated_at !== 'string' || Number.isNaN(Date.parse(generated_at))) {
@@ -251,6 +252,7 @@ export interface ItemTimingQuery {
   heroId: number | null
   laneRole: number | null
   patchId: number | null
+  patchVersion?: string
   itemKey: string
 }
 
@@ -268,7 +270,7 @@ export function selectItemTiming(
   if (snapshot.patch_id === null) {
     return { status: 'no-benchmark' }
   }
-  if (query.patchId !== snapshot.patch_id) {
+  if (query.patchId !== snapshot.patch_id || !matchesPatchVersion(snapshot.patch, query.patchVersion)) {
     return { status: 'patch-mismatch', benchmarkPatch: snapshot.patch }
   }
   if (query.heroId === null || query.itemKey.length === 0) {

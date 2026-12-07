@@ -3,10 +3,10 @@ import { Link, NavLink } from 'react-router-dom'
 import HeroAvatar from '../components/HeroAvatar'
 import { formatClock } from '../i18n/formatters'
 import { useI18n } from '../i18n/I18nContext'
-import { fetchMatchFeed, type MatchFeedKind, type MatchFeedRow } from '../lib/matchBrowser'
+import { fetchMatchFeed, InvalidMatchFeedError, type MatchFeedKind, type MatchFeedRow } from '../lib/matchBrowser'
 import './MatchBrowserPage.css'
 
-type FeedState = { status: 'loading' } | { status: 'error'; rateLimited: boolean } | { status: 'ready'; rows: MatchFeedRow[] }
+type FeedState = { status: 'loading' } | { status: 'error'; reason: 'rateLimit' | 'invalid' | 'error' } | { status: 'ready'; rows: MatchFeedRow[] }
 const titles = { public: 'matchFeed.public', esports: 'matchFeed.esports' } as const
 const paths = { public: '/matches', esports: '/matches/esports' } as const
 const cache = new Map<MatchFeedKind, { rows: MatchFeedRow[]; expiresAt: number }>()
@@ -42,7 +42,8 @@ export default function MatchBrowserPage({ kind }: { kind: MatchFeedKind }) {
         cache.set(kind, { rows, expiresAt: Date.now() + 60_000 })
         setState({ status: 'ready', rows })
       } catch (error) {
-        if (!controller.signal.aborted) setState({ status: 'error', rateLimited: error instanceof Error && error.message === 'rate-limit' })
+        if (!controller.signal.aborted) setState({ status: 'error', reason: error instanceof InvalidMatchFeedError
+          ? 'invalid' : error instanceof Error && error.message === 'rate-limit' ? 'rateLimit' : 'error' })
       }
     })
     return () => controller.abort()
@@ -60,7 +61,7 @@ export default function MatchBrowserPage({ kind }: { kind: MatchFeedKind }) {
       </header>
       {state.status === 'loading' && <p role="status">{t('common.loading')}</p>}
       {state.status === 'error' && <div className="match-feed__error">
-        <p role="alert">{t(state.rateLimited ? 'matchFeed.rateLimit' : 'matchFeed.error')}</p>
+        <p role="alert">{t(`matchFeed.${state.reason}`)}</p>
         <button type="button" className="btn btn--ghost" onClick={() => {
           setState({ status: 'loading' })
           setAttempt(value => value + 1)

@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { parseMatchFeed } from './matchBrowser'
+import { InvalidMatchFeedError, parseMatchFeed } from './matchBrowser'
 
 describe('OpenDota match lists', () => {
+  it('distinguishes an empty list from malformed or entirely invalid rows', () => {
+    expect(parseMatchFeed([], 'public')).toEqual([])
+    expect(() => parseMatchFeed({ matches: [] }, 'esports')).toThrow(InvalidMatchFeedError)
+    expect(() => parseMatchFeed([{ match_id: 10, duration: 100 }], 'public')).toThrow(InvalidMatchFeedError)
+  })
   it('keeps partially available public rosters and skips games without playable data', () => {
     const raw = { match_id: 9119254755, duration: 69, start_time: 1796407574, radiant_win: false,
       radiant_team: [72, 0, '55', 95], dire_team: [] }

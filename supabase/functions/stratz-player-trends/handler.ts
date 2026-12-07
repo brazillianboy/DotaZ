@@ -30,7 +30,7 @@ type ProfileData = {
   matches: StratzProfileMatch[]
 }
 type Result = ({ status: 200 } & ProfileData)
-  | { status: 429 | 502 | 504 }
+  | { status: 429 | 502 | 504; code?: 'invalid_provider_response' }
 const empty: ProfileData = { rankTier: null, positions: [], matches: [] }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -76,16 +76,18 @@ function decodeRecent(raw: unknown, accountId: number): StratzProfileMatch[] {
 
 function decode(body: unknown, accountId: number): Result {
   if (!record(body) || !record(body.data) || (body.errors !== undefined && (!Array.isArray(body.errors) || body.errors.length))) {
-    return { status: 502 }
+    return { status: 502, code: 'invalid_provider_response' }
   }
   const player = body.data.player
   if (player === null) return { status: 200, ...empty }
-  if (!record(player) || player.steamAccountId !== accountId) return { status: 502 }
+  if (!record(player) || player.steamAccountId !== accountId) return { status: 502, code: 'invalid_provider_response' }
   const account = player.steamAccount
   if (!record(account) || account.id !== accountId || account.isAnonymous !== false || account.isStratzPublic !== true) {
     return { status: 200, ...empty }
   }
-  if (!Array.isArray(player.matches) || player.matches.length > 100) return { status: 502 }
+  if (!Array.isArray(player.matches) || player.matches.length > 100 || !player.matches.every(record)) {
+    return { status: 502, code: 'invalid_provider_response' }
+  }
   const matches = player.matches.filter(record)
   return {
     status: 200,
@@ -141,7 +143,7 @@ export function createStratzPlayerTrendsHandler({ token, fetchImpl = fetch, now 
           bytes += value.byteLength
           if (bytes > 96 * 1024) {
             await reader.cancel()
-            return { status: 502 }
+            return { status: 502, code: 'invalid_provider_response' }
           }
           text += decoder.decode(value, { stream: true })
         }
@@ -149,8 +151,9 @@ export function createStratzPlayerTrendsHandler({ token, fetchImpl = fetch, now 
       } finally {
         reader.releaseLock()
       }
-    } catch {
-      return { status: signal.aborted ? 504 : 502 }
+    } catch (error) {
+      return error instanceof SyntaxError ? { status: 502, code: 'invalid_provider_response' }
+        : { status: signal.aborted ? 504 : 502 }
     }
   }
 
@@ -189,6 +192,6 @@ export function createStratzPlayerTrendsHandler({ token, fetchImpl = fetch, now 
     const result = await task
     return result.status === 200
       ? profileJson(accountId, result)
-      : json({ code: result.status === 429 ? 'rate_limited' : 'positions_unavailable' }, result.status)
+      : json({ code: result.code ?? (result.status === 429 ? 'rate_limited' : 'positions_unavailable') }, result.status)
   }
 }

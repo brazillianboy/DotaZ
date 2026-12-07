@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type { StratzPositionsState } from '../hooks/useTrendPositions'
 import { useI18n } from '../i18n/I18nContext'
 import { translations, type TranslationKey } from '../i18n/translations'
 import { gameModeSlug } from '../lib/matchMeta'
@@ -10,9 +11,10 @@ interface ProfileMatchDistributionProps {
   recordTotal: number | null
   matches: readonly TrendMatch[]
   positions: readonly TrendPosition[]
+  positionsState?: StratzPositionsState
 }
 
-export default function ProfileMatchDistribution({ modes, recordTotal, matches, positions }: ProfileMatchDistributionProps) {
+export default function ProfileMatchDistribution({ modes, recordTotal, matches, positions, positionsState = 'ready' }: ProfileMatchDistributionProps) {
   const { t, locale } = useI18n()
   const number = new Intl.NumberFormat(locale)
   const sample = useMemo(() => aggregatePlayerTrends(matches, positions, 100), [matches, positions])
@@ -48,7 +50,8 @@ export default function ProfileMatchDistribution({ modes, recordTotal, matches, 
       </section>
       <section aria-labelledby="profile-positions-title">
         <h3 id="profile-positions-title">{t('profile.distribution.positions')}</h3>
-        {sample.total === 0 ? <p>{t('profile.distribution.positionsUnavailable')}</p> : (
+        {positionsState !== 'ready' ? <p role="status">{t(`profile.positionsState.${positionsState}`)}</p>
+        : sample.total === 0 ? <p>{t('profile.distribution.positionsUnavailable')}</p> : (
           <>
             <p className="profile-distribution__scope">
               {t('profile.distribution.positionsScope', { count: number.format(known), total: number.format(sample.total) })}

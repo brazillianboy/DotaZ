@@ -1,4 +1,5 @@
 import { LANING_INTERVAL_INDEX, LANING_INTERVAL_LABEL, LANING_INTERVAL_MINUTES } from './laning'
+import { isPatchVersion, matchesPatchVersion } from './patchVersion'
 
 /**
  * Нормативы 15-й минуты (Task 16): чистый модуль сравнения.
@@ -131,7 +132,7 @@ export function parseBenchmarkSnapshot(raw: unknown): ParseResult<BenchmarkSnaps
   if (typeof method_version !== 'string' || method_version.length === 0) {
     return { ok: false }
   }
-  if (typeof patch !== 'string' || !/^\d+\.\d+$/.test(patch)) {
+  if (!isPatchVersion(patch)) {
     return { ok: false }
   }
   if (typeof generated_at !== 'string' || Number.isNaN(Date.parse(generated_at))) {
@@ -224,6 +225,7 @@ export interface BenchmarkQuery {
   laneRole: number | null
   /** Числовой id патча матча (`patch` из OpenDota); `null` — патч не подтверждён. */
   patchId: number | null
+  patchVersion?: string
   /** Длина интервала отчёта в минутах (10 — старые снимки, 15 — текущий). */
   intervalMinutes: number
 }
@@ -246,7 +248,7 @@ export function selectBenchmark(
     // Снапшот без числового id патча: сопоставление не подтверждено.
     return { status: 'no-benchmark' }
   }
-  if (query.patchId !== snapshot.patch_id) {
+  if (query.patchId !== snapshot.patch_id || !matchesPatchVersion(snapshot.patch, query.patchVersion)) {
     return { status: 'patch-mismatch', benchmarkPatch: snapshot.patch }
   }
   // Интервалы должны совпадать: 10-минутное значение нельзя сравнивать с нормативом 15-й минуты.
