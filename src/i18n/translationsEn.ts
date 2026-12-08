@@ -291,7 +291,12 @@ export const en: Record<TranslationKey, string> = {
   'laning.stratz.title': 'Lane timings · STRATZ',
   'laning.stratz.netWorth': 'Net worth at {minute}:00',
   'laning.openDotaMissing': 'OpenDota did not provide early-game data.',
-  'itemTimings.stratzSource': 'Purchases from STRATZ. No compatible timing dataset is available for this log.',
+  'itemTimings.stratzPurchaseLog': 'Recorded purchases from STRATZ.',
+  'itemTimings.stratzAverage': 'Average purchase time · STRATZ',
+  'itemTimings.stratzAverageValue': '≈ {time} · sample: {count}',
+  'itemTimings.stratzScope': 'First purchases for this hero, week of {date}, all positions, minutes 0–75. No game mode or patch filter.',
+  'itemTimings.stratzLoading': 'Loading average purchase times from STRATZ…',
+  'itemTimings.stratzUnavailable': 'Average purchase times from STRATZ are unavailable.',
   'laning.empty': 'Select a participant to see the laning stage data.',
   'laning.unavailable':
     'Detailed early-stage data is unavailable for this match: OpenDota did not return minute series and event logs (the replay was not parsed). Missing values are never replaced with zeros.',

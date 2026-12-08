@@ -98,14 +98,21 @@ function rowFor(html: string, itemKey: string): string {
 
 describe('ItemTimings — состояния и локализация', () => {
   it('shows sourced STRATZ purchases without applying OpenDota comparisons', () => {
-    const html = render('ru', { player: player(null), patch: 60, snapshot: snapshot(), stratz: {
+    const props = { player: player(null), patch: 60, snapshot: snapshot(), stratz: {
       slot: 0, heroId: 6, team: 'radiant', accountId: null, position: 1, samples: [], kills: null, deaths: null,
       purchases: [{ time: 700, itemId: 1 }, { time: 120, itemId: 29 }],
-    } })
-    expect(html).toContain('Покупки из STRATZ')
+    } } satisfies Parameters<typeof ItemTimings>[0]
+    const html = render('ru', props)
+    expect(html).toContain('Фактические покупки из STRATZ')
     expect(html).toContain('items/blink.png')
     expect(html.indexOf('data-item-key="boots"')).toBeLessThan(html.indexOf('data-item-key="blink"'))
-    expect(html).not.toContain('Медиана')
+    expect(html).not.toContain('OpenDota')
+    expect(html).not.toContain('item-timing-scale')
+
+    const english = render('en', props)
+    expect(english).toContain('Recorded purchases from STRATZ')
+    expect(english).not.toContain('OpenDota')
+    expect(english).not.toContain('item-timing-scale')
   })
   it('в русской локали показывает таймлайн и пояснение об отсутствии нормативов', () => {
     const html = render('ru', { player: player(LOG), patch: 60, snapshot: null })

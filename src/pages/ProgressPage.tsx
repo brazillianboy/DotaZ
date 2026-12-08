@@ -31,6 +31,7 @@ import {
 import { loadProgressReports } from '../lib/progressFlow'
 import { accountIdFromSteamId64 } from '../lib/steam/steamId'
 import { getSupabase } from '../lib/supabase'
+import '../styles/progress.css'
 
 /** Локализованные названия показателей (ключ метрики → ключ словаря). */
 const METRIC_LABEL_KEYS: Record<ProgressMetricKey, TranslationKey> = {

@@ -105,6 +105,7 @@ export default function MatchPage() {
   const [phase, setPhase] = useState<MatchReportFlowPhase | null>(null)
   // Устойчивый идентификатор выбранного участника — player_slot.
   const [selectedSlot, setSelectedSlot] = useState<number | null>(null)
+  const [itemsTabMatchId, setItemsTabMatchId] = useState<string | null>(null)
   const [retrying, setRetrying] = useState(false)
   /** Итог автоматической обработки реплея (Task 14) для честного статуса в интерфейсе. */
   const [parseOutcome, setParseOutcome] = useState<MatchParseOutcome | null>(null)
@@ -196,6 +197,7 @@ export default function MatchPage() {
     // Смена матча: прежние данные, выбранный игрок и состояние сохранения сбрасываются.
     setState({ status: 'loading' })
     setSelectedSlot(null)
+    setItemsTabMatchId(null)
     setPhase('checking-report')
     setRetrying(false)
     setParseOutcome(null)
@@ -382,6 +384,7 @@ export default function MatchPage() {
 
             <MatchReportTabs
               key={state.view.matchId}
+              onSectionChange={section => setItemsTabMatchId(section === 'items' ? state.view.matchId : null)}
               panels={{
                 overview: (
                   <MatchOverview match={match} requestedId={state.view.matchId} player={selectedPlayer}
@@ -400,7 +403,9 @@ export default function MatchPage() {
                   <MatchPurchaseTimeline match={match} matchId={state.view.matchId} laneOutcomes={laneOutcomes}
                     selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
                   {itemTimingSnapshot !== undefined && (
-                    <ItemTimings player={selectedPlayer} lane={selectedLane} stratz={stratzAnalytics} patch={match.patch} snapshot={itemTimingSnapshot} />
+                    <ItemTimings player={selectedPlayer} lane={selectedLane} stratz={stratzAnalytics}
+                      patch={match.patch} snapshot={itemTimingSnapshot} session={session}
+                      loadAverages={itemsTabMatchId === state.view.matchId} />
                   )}
                   <AbilityBuild players={match.players} selectedSlot={selectedSlot} onSelect={setSelectedSlot} />
                 </>,

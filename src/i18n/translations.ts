@@ -305,7 +305,12 @@ export const ru = {
   'laning.stratz.title': 'Тайминги линии · STRATZ',
   'laning.stratz.netWorth': 'Общая ценность на {minute}:00',
   'laning.openDotaMissing': 'OpenDota не предоставила данных о ранней игре.',
-  'itemTimings.stratzSource': 'Покупки из STRATZ. Для этого журнала нет сопоставимой выборки таймингов.',
+  'itemTimings.stratzPurchaseLog': 'Фактические покупки из STRATZ.',
+  'itemTimings.stratzAverage': 'Среднее время · STRATZ',
+  'itemTimings.stratzAverageValue': '≈ {time} · выборка: {count}',
+  'itemTimings.stratzScope': 'Первые покупки героя за неделю с {date}, все позиции, 0–75 мин. Без фильтра по режиму и патчу.',
+  'itemTimings.stratzLoading': 'Загружаем среднее время покупок из STRATZ…',
+  'itemTimings.stratzUnavailable': 'Среднее время покупок из STRATZ недоступно.',
   'laning.empty': 'Выберите участника, чтобы увидеть данные стадии линии.',
   'laning.unavailable':
     'Детальные данные ранней стадии для этого матча недоступны: OpenDota не вернула поминутные ряды и журналы событий (реплей не обработан). Отсутствующие значения не подменяются нулями.',

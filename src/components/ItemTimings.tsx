@@ -1,9 +1,13 @@
+import type { Session } from '@supabase/supabase-js'
 import { useI18n } from '../i18n/I18nContext'
+import { formatInteger, formatUtcDate } from '../i18n/formatters'
 import { openDotaLaneRoleText, playerLaneText } from '../i18n/viewLabels'
+import { useStratzItemTimings } from '../hooks/useStratzItemTimings'
 import { comparisonLaneRole, type PlayerLane } from '../lib/laneOutcomes'
 import type { StratzPlayerAnalytics } from '../../supabase/functions/_shared/stratzLaneContract'
 import { stratzPurchaseLog } from '../lib/stratzPurchases'
 import { heroName } from '../lib/heroes'
+import { ITEM_ID_TO_KEY } from '../lib/itemIdCatalog'
 import { purchaseClockText } from '../lib/items'
 import { buildItemTimeline, type TimelineEntry } from '../lib/itemTimeline'
 import {
@@ -25,6 +29,8 @@ interface ItemTimingsProps {
   patch: number | null
   /** Нормативы таймингов Task 18; `null` — сравнение недоступно. */
   snapshot: ItemTimingSnapshot | null
+  session?: Session | null
+  loadAverages?: boolean
 }
 
 /** Время в секундах как `м:сс`; отрицательное (закупка до 0:00) — со знаком минус. */
@@ -54,11 +60,17 @@ function isClassified(value: ItemTimingClass): boolean {
  * шкала выводятся только при выборке не меньше порога (100 наблюдений). Медиана
  * не является «оптимальным» временем, поздняя покупка не объявляется ошибкой.
  */
-export default function ItemTimings({ player, lane, stratz, patch, snapshot }: ItemTimingsProps) {
-  const { t } = useI18n()
+export default function ItemTimings({
+  player, lane, stratz, patch, snapshot, session = null, loadAverages = false,
+}: ItemTimingsProps) {
+  const { t, locale } = useI18n()
 
   const stratzLog = player?.purchaseLog == null ? stratzPurchaseLog(stratz) : null
   const timeline = buildItemTimeline(player?.purchaseLog ?? stratzLog)
+  const averages = useStratzItemTimings(player?.hero_id ?? null, session, loadAverages && timeline.status === 'ready')
+  const averagesByItem = averages.status === 'ready'
+    ? new Map(averages.data.items.map(item => [ITEM_ID_TO_KEY[item.itemId] ?? `#${item.itemId}`, item]))
+    : null
 
   const classifyMin = effectiveClassifyThreshold(
     snapshot?.thresholds ?? DEFAULT_ITEM_TIMING_THRESHOLDS,
@@ -112,6 +124,7 @@ export default function ItemTimings({ player, lane, stratz, patch, snapshot }: I
 
   const renderEntry = (entry: TimelineEntry) => {
     const comparison = comparisons.get(entry.key)
+    const average = entry.occurrence === 1 ? averagesByItem?.get(entry.key) : undefined
     // Норматив описывает первую подтверждённую покупку: повторные покупки не
     // переиспользуют его и не получают ни статистику, ни шкалу.
     const canCompare = entry.occurrence === 1 && entry.comparable
@@ -163,34 +176,46 @@ export default function ItemTimings({ player, lane, stratz, patch, snapshot }: I
             </span>
           </div>
 
-          {comparison !== undefined && classified && (
+          {(average !== undefined || (comparison !== undefined && classified)) && (
             <dl className="item-timeline__stats">
-              <div className="item-timeline__stat">
-                <dt>{t('itemTimings.col.median')}</dt>
-                <dd>{comparison.median === null ? '—' : clock(comparison.median)}</dd>
-              </div>
-              <div className="item-timeline__stat">
-                <dt>{t('itemTimings.col.range')}</dt>
-                <dd>
-                  {comparison.p25 === null || comparison.p75 === null
-                    ? '—'
-                    : `${clock(comparison.p25)}–${clock(comparison.p75)}`}
-                </dd>
-              </div>
-              <div className="item-timeline__stat">
-                <dt>{t('itemTimings.col.difference')}</dt>
-                <dd>{signed(comparison.differenceSeconds)}</dd>
-              </div>
-              <div className="item-timeline__stat">
-                <dt>{t('itemTimings.col.sample')}</dt>
-                <dd>{comparison.sampleSize}</dd>
-              </div>
-              <div className="item-timeline__stat item-timeline__stat--class">
-                <dt>{t('itemTimings.col.timing')}</dt>
-                <dd data-timing-class={comparison.timingClass}>
-                  {classLabel(comparison.timingClass)}
-                </dd>
-              </div>
+              {average !== undefined && (
+                <div className="item-timeline__stat" data-source="stratz">
+                  <dt>{t('itemTimings.stratzAverage')}</dt>
+                  <dd>{t('itemTimings.stratzAverageValue', {
+                    time: clock(average.averageSeconds), count: formatInteger(average.sampleSize),
+                  })}</dd>
+                </div>
+              )}
+              {comparison !== undefined && classified && (
+                <>
+                  <div className="item-timeline__stat">
+                    <dt>{t('itemTimings.col.median')}</dt>
+                    <dd>{comparison.median === null ? '—' : clock(comparison.median)}</dd>
+                  </div>
+                  <div className="item-timeline__stat">
+                    <dt>{t('itemTimings.col.range')}</dt>
+                    <dd>
+                      {comparison.p25 === null || comparison.p75 === null
+                        ? '—'
+                        : `${clock(comparison.p25)}–${clock(comparison.p75)}`}
+                    </dd>
+                  </div>
+                  <div className="item-timeline__stat">
+                    <dt>{t('itemTimings.col.difference')}</dt>
+                    <dd>{signed(comparison.differenceSeconds)}</dd>
+                  </div>
+                  <div className="item-timeline__stat">
+                    <dt>{t('itemTimings.col.sample')}</dt>
+                    <dd>{comparison.sampleSize}</dd>
+                  </div>
+                  <div className="item-timeline__stat item-timeline__stat--class">
+                    <dt>{t('itemTimings.col.timing')}</dt>
+                    <dd data-timing-class={comparison.timingClass}>
+                      {classLabel(comparison.timingClass)}
+                    </dd>
+                  </div>
+                </>
+              )}
             </dl>
           )}
         </div>
@@ -258,8 +283,18 @@ export default function ItemTimings({ player, lane, stratz, patch, snapshot }: I
       </h2>
 
       {subject !== null && <p className="lane-report__subject" data-source={lane?.source ?? undefined}>{subject}</p>}
-      <p className="stub__hint">{t('itemTimings.lead')}</p>
-      {stratzLog !== null && <p className="stub__hint" data-source="stratz">{t('itemTimings.stratzSource')}</p>}
+      {stratzLog === null ? (
+        <p className="stub__hint">{t('itemTimings.lead')}</p>
+      ) : (
+        <p className="stub__hint" data-source="stratz">{t('itemTimings.stratzPurchaseLog')}</p>
+      )}
+      {averages.status === 'loading' && <p className="stub__hint" role="status">{t('itemTimings.stratzLoading')}</p>}
+      {averages.status === 'unavailable' && <p className="stub__hint" role="status">{t('itemTimings.stratzUnavailable')}</p>}
+      {averages.status === 'ready' && (
+        <p className="stub__hint" data-source="stratz">{t('itemTimings.stratzScope', {
+          date: formatUtcDate(new Date(averages.data.weekStart * 1000).toISOString(), locale) ?? '',
+        })}</p>
+      )}
 
       {timeline.status === 'no-log' ? (
         <p className="auth-alert auth-alert--error" role="status">

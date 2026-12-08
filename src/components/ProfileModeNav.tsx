@@ -1,5 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useI18n } from '../i18n/I18nContext'
+import '../styles/profile.css'
+import '../styles/profilePremium.css'
 
 export default function ProfileModeNav({ mode }: { mode: 'personal' | 'public' }) {
   const { t } = useI18n()

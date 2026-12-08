@@ -1,5 +1,6 @@
-import { fetchStratzMatchLaneOutcomes } from '../_shared/stratz.ts'
+import { fetchStratzItemTimings, fetchStratzMatchLaneOutcomes } from '../_shared/stratz.ts'
 import { isStratzMatchId, STRATZ_LANE_CONTRACT_VERSION, type StratzLaneResult } from '../_shared/stratzLaneContract.ts'
+import { isStratzItemHero, type StratzItemTimings } from '../_shared/stratzItemTimings.ts'
 
 const requestHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,7 +12,8 @@ const requestHeaders = {
 const uuid = /^[a-f\d]{8}-(?:[a-f\d]{4}-){3}[a-f\d]{12}$/i
 const bearer = /^Bearer [\w-]+\.[\w-]+\.[\w-]+$/i
 const minute = 60_000
-const maxCachedMatches = 128
+const maxCachedRequests = 128
+type Lookup = { matchId: string } | { heroId: number }
 
 interface Options {
   token: string | undefined
@@ -24,7 +26,7 @@ function json(body: unknown, status: number, headers?: Record<string, string>) {
   return Response.json(body, { status, headers: { ...requestHeaders, ...headers } })
 }
 
-async function readMatchId(request: Request): Promise<string | null> {
+async function readLookup(request: Request): Promise<Lookup | null> {
   if (
     new URL(request.url).searchParams.size !== 0 ||
     request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
@@ -45,8 +47,11 @@ async function readMatchId(request: Request): Promise<string | null> {
         if (bytes > 128) return null
         body += decoder.decode(value, { stream: true })
       }
-      const input: { matchId?: unknown } | null = JSON.parse(body + decoder.decode())
-      return input && Object.keys(input).length === 1 && isStratzMatchId(input.matchId) ? input.matchId : null
+      const input: { matchId?: unknown; heroId?: unknown } | null = JSON.parse(body + decoder.decode())
+      if (!input || Object.keys(input).length !== 1) return null
+      if (isStratzMatchId(input.matchId)) return { matchId: input.matchId }
+      if (isStratzItemHero(input.heroId)) return { heroId: input.heroId }
+      return null
     } catch {
       return null
     }
@@ -67,13 +72,17 @@ export function createStratzLaneOutcomesHandler({
   token, supabaseUrl, publishableKey, fetchImpl = fetch,
 }: Options) {
   const projectUrl = supabaseUrl?.trim().replace(/\/+$/, '')
-  const matches = new Map<string, { expiresAt: number; data: StratzLaneResult | null }>()
+  const cachedRequests = new Map<string, { expiresAt: number; result: ResponseData }>()
   const pending = new Map<string, Promise<ResponseData>>()
   const userRequests = new Map<string, number[]>()
   let instanceRequests: number[] = []
   let cooldownUntil = 0
 
-  type ResponseData = { data: StratzLaneResult | null; status: number; retryAfter?: number }
+  type ResponseData = {
+    data: StratzLaneResult | StratzItemTimings | { code: 'item_timings_unavailable' } | null
+    status: number
+    retryAfter?: number
+  }
 
   function respond({ data, status, retryAfter }: ResponseData) {
     const body = data ?? {
@@ -82,14 +91,25 @@ export function createStratzLaneOutcomesHandler({
     return json(body, status, retryAfter === undefined ? undefined : { 'Retry-After': String(retryAfter) })
   }
 
-  function save(matchId: string, data: StratzLaneResult | null, ttl: number) {
-    matches.delete(matchId)
-    matches.set(matchId, { expiresAt: Date.now() + ttl, data })
-    if (matches.size > maxCachedMatches) matches.delete(matches.keys().next().value!)
+  function save(key: string, result: ResponseData, ttl: number): ResponseData {
+    cachedRequests.delete(key)
+    cachedRequests.set(key, { expiresAt: Date.now() + ttl, result })
+    if (cachedRequests.size > maxCachedRequests) cachedRequests.delete(cachedRequests.keys().next().value!)
+    return result
   }
 
-  async function lookup(matchId: string): Promise<ResponseData> {
-    const result = await fetchStratzMatchLaneOutcomes(matchId, { token, fetchImpl, includePlayers: true })
+  async function lookup(key: string, input: Lookup): Promise<ResponseData> {
+    if ('heroId' in input) {
+      const result = await fetchStratzItemTimings(input.heroId, { token, fetchImpl })
+      if (result.ok) {
+        return result.data
+          ? save(key, { data: result.data, status: 200 }, 10 * minute)
+          : save(key, { data: { code: 'item_timings_unavailable' }, status: 404 }, minute)
+      }
+      return failedLookup(result, { code: 'item_timings_unavailable' })
+    }
+
+    const result = await fetchStratzMatchLaneOutcomes(input.matchId, { token, fetchImpl, includePlayers: true })
     if (result.ok) {
       const { matchId, source, status, gameMode, durationSeconds, didRadiantWin, timing, lanes, playerLanes, playerAnalytics } = result
       const data = {
@@ -97,13 +117,17 @@ export function createStratzLaneOutcomesHandler({
         durationSeconds, didRadiantWin, timing, lanes, playerLanes: playerLanes ?? [], playerAnalytics: playerAnalytics ?? [],
       } satisfies StratzLaneResult
       const complete = data.playerLanes.length === 10 && lanes.every(lane => lane.state !== 'unavailable')
-      save(matchId, data, complete ? 5 * minute : 30_000)
-      return { data, status: 200 }
+      return save(key, { data, status: 200 }, complete ? 5 * minute : 30_000)
     }
     if (result.code === 'match_not_found') {
-      save(matchId, null, 30_000)
-      return { data: null, status: 404 }
+      return save(key, { data: null, status: 404 }, 30_000)
     }
+    return failedLookup(result, null)
+  }
+
+  function failedLookup(
+    result: { code: string; retryAfterSeconds?: number }, data: ResponseData['data'],
+  ): ResponseData {
     if (result.code === 'rate_limited') {
       const retryAfter = Math.max(1, result.retryAfterSeconds ?? 60)
       const until = Date.now() + retryAfter * 1000
@@ -112,7 +136,7 @@ export function createStratzLaneOutcomesHandler({
     }
     // A provider outage should not cause the browser or a busy worker to keep retrying.
     cooldownUntil = Math.max(cooldownUntil, Date.now() + 15_000)
-    return { data: null, status: result.code === 'timeout' ? 504 : 502 }
+    return { data, status: result.code === 'timeout' ? 504 : 502 }
   }
 
   return async (request: Request): Promise<Response> => {
@@ -123,8 +147,8 @@ export function createStratzLaneOutcomesHandler({
     if (!token?.trim() || !projectUrl || !publishableKey?.trim()) {
       return json({ code: 'lane_results_unavailable' }, 503)
     }
-    const matchId = await readMatchId(request)
-    if (matchId === null) return json({ code: 'invalid_match_id' }, 400)
+    const input = await readLookup(request)
+    if (input === null) return json({ code: 'invalid_match_id' }, 400)
 
     let userId: string
     try {
@@ -149,9 +173,10 @@ export function createStratzLaneOutcomesHandler({
     }
 
     const now = Date.now()
-    const cached = matches.get(matchId)
-    if (cached && cached.expiresAt > now) return respond({ data: cached.data, status: cached.data ? 200 : 404 })
-    const inFlight = pending.get(matchId)
+    const key = 'heroId' in input ? `items:${input.heroId}` : input.matchId
+    const cached = cachedRequests.get(key)
+    if (cached && cached.expiresAt > now) return respond(cached.result)
+    const inFlight = pending.get(key)
     if (inFlight) return respond(await inFlight)
     if (cooldownUntil > now) {
       return respond({ data: null, status: 429, retryAfter: Math.ceil((cooldownUntil - now) / 1000) })
@@ -167,8 +192,8 @@ export function createStratzLaneOutcomesHandler({
     }
     userRequests.set(userId, [...recent, now])
     instanceRequests.push(now)
-    const operation = lookup(matchId).finally(() => pending.delete(matchId))
-    pending.set(matchId, operation)
+    const operation = lookup(key, input).finally(() => pending.delete(key))
+    pending.set(key, operation)
     return respond(await operation)
   }
 }

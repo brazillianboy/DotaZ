@@ -17,7 +17,10 @@ export function reportTabIndex(key: string, current: number): number | null {
   }
 }
 
-export default function MatchReportTabs({ panels }: { panels: Record<ReportSection, ReactNode> }) {
+export default function MatchReportTabs({ panels, onSectionChange }: {
+  panels: Record<ReportSection, ReactNode>
+  onSectionChange?: (section: ReportSection) => void
+}) {
   const { t } = useI18n()
   const [active, setActive] = useState<ReportSection>('overview')
   const id = useId()
@@ -25,6 +28,7 @@ export default function MatchReportTabs({ panels }: { panels: Record<ReportSecti
 
   function select(section: ReportSection, tab: HTMLButtonElement) {
     setActive(section)
+    onSectionChange?.(section)
     const track = trackRef.current
     if (!track) return
     const left = tab.offsetLeft

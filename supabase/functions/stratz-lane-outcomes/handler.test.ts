@@ -38,6 +38,46 @@ function setup(provider = () => upstream(), user: unknown = { id: userId, role: 
 afterEach(() => vi.useRealTimers())
 
 describe('Application lane outcomes endpoint', () => {
+  it('returns a weekly weighted mean for first purchases and caches it by hero', async () => {
+    const bucket = { heroId: 6, week: 2970, itemId: 1, instance: 0 }
+    const { handler, fetchImpl, stratz } = setup(() => Response.json({
+      data: { heroStats: { itemFullPurchase: [
+        { ...bucket, time: 10, matchCount: 30 },
+        { ...bucket, time: 22, matchCount: 10 },
+        { ...bucket, time: 33, matchCount: 12, instance: 1 },
+      ] } },
+    }))
+    const expected = {
+      source: 'stratz', heroId: 6, weekStart: 1796256000,
+      items: [{ itemId: 1, averageSeconds: 780, sampleSize: 40 }],
+    }
+    for (let i = 0; i < 2; i++) {
+      const response = await handler(request({ heroId: 6 }))
+      expect(response.status).toBe(200)
+      expect(await response.json()).toEqual(expected)
+    }
+    expect(stratz).toHaveBeenCalledTimes(1)
+    const providerRequest = JSON.parse(String(fetchImpl.mock.calls[1][1]?.body))
+    expect(providerRequest.variables).toEqual({ heroId: 6 })
+    expect(providerRequest.query).toContain('minTime: 0, maxTime: 75, matchLimit: 0')
+    expect((await handler(request({ heroId: 6 }, ''))).status).toBe(401)
+  })
+
+  it('fails closed on duplicate buckets, conflicting scope or missing timing rows', async () => {
+    const bucket = { heroId: 6, week: 2970, itemId: 1, instance: 0, time: 15, matchCount: 20 }
+    for (const [rows, status] of [
+      [[bucket, bucket], 502],
+      [[{ ...bucket, heroId: 8 }], 502],
+      [[bucket, { ...bucket, week: 2969, time: 16 }], 502],
+      [[], 404],
+    ] as const) {
+      const { handler } = setup(() => Response.json({ data: { heroStats: { itemFullPurchase: rows } } }))
+      const result = await handler(request({ heroId: 6 }))
+      expect(result.status).toBe(status)
+      expect(await result.json()).toEqual({ code: 'item_timings_unavailable' })
+    }
+  })
+
   it('publishes the new contract and preserves partial per-player data independently of physical lane', async () => {
     const stats = {
       lastHitsPerMinute: Array(10).fill(2), experiencePerMinute: Array(15).fill(10),
@@ -84,7 +124,8 @@ describe('Application lane outcomes endpoint', () => {
 
   it('rejects arbitrary GraphQL, URL parameters, and invalid or oversized input', async () => {
     const { handler, fetchImpl } = setup()
-    for (const body of [{ matchId, query: '{ players { id } }' }, { matchId: 9113999998 }, { matchId: '0123' },
+    for (const body of [{ matchId, query: '{ players { id } }' }, { matchId, heroId: 6 }, { heroId: '6' },
+      { heroId: 32768 }, { matchId: 9113999998 }, { matchId: '0123' },
       { matchId: '9007199254740992' }, 'a'.repeat(150), null]) {
       expect((await handler(request(body))).status).toBe(400)
     }
